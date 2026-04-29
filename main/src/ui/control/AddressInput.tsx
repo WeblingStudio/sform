@@ -1,23 +1,26 @@
 import React from 'react'
+import { InlineError } from '../errors/InlineError'
+
+type AddressSubField = 'street' | 'street2' | 'city' | 'state' | 'postal' | 'country'
 
 interface AddressInputProps extends React.FieldsetHTMLAttributes<HTMLFieldSetElement> {
   id: string
   legend?: string
   className?: string
   required?: boolean
-  // FUTURE: sub-field errors driven by FormErrorsContext using keys
-  // `${id}-street`, `${id}-city`, `${id}-state`, `${id}-postal`, `${id}-country`
+  // Keyed by sub-field name. FormErrorsContext will populate this using keys
+  // `${id}-street`, `${id}-city`, etc. — pass the full errors map and
+  // AddressInput extracts its own sub-field errors.
+  errors?: Partial<Record<AddressSubField, string | null>>
 }
 
-export function AddressInput({ id, legend = 'Address', className, required, ...rest }: AddressInputProps) {
-  const errorId = `${id}-error`
-
+export function AddressInput({ id, legend = 'Address', className, required, errors = {}, ...rest }: AddressInputProps) {
   // `required` is not a valid <fieldset> attribute — applied to each required sub-input individually
   return (
     <fieldset
       id={id}
       className={['sform-field sform-field--address', className].filter(Boolean).join(' ')}
-      aria-describedby={errorId}
+      aria-describedby={`${id}-error`}
       {...rest}
     >
       <legend>
@@ -35,7 +38,7 @@ export function AddressInput({ id, legend = 'Address', className, required, ...r
           aria-required={required}
           aria-describedby={`${id}-street-error`}
         />
-        <span id={`${id}-street-error`} className="sform-error-slot" aria-live="polite" />
+        <InlineError fieldId={`${id}-street`} error={errors.street} />
       </div>
 
       <div className="sform-address-row">
@@ -46,7 +49,7 @@ export function AddressInput({ id, legend = 'Address', className, required, ...r
           autoComplete="address-line2"
           aria-describedby={`${id}-street2-error`}
         />
-        <span id={`${id}-street2-error`} className="sform-error-slot" aria-live="polite" />
+        <InlineError fieldId={`${id}-street2`} error={errors.street2} />
       </div>
 
       <div className="sform-address-row">
@@ -59,7 +62,7 @@ export function AddressInput({ id, legend = 'Address', className, required, ...r
           aria-required={required}
           aria-describedby={`${id}-city-error`}
         />
-        <span id={`${id}-city-error`} className="sform-error-slot" aria-live="polite" />
+        <InlineError fieldId={`${id}-city`} error={errors.city} />
       </div>
 
       <div className="sform-address-row">
@@ -72,7 +75,7 @@ export function AddressInput({ id, legend = 'Address', className, required, ...r
           aria-required={required}
           aria-describedby={`${id}-state-error`}
         />
-        <span id={`${id}-state-error`} className="sform-error-slot" aria-live="polite" />
+        <InlineError fieldId={`${id}-state`} error={errors.state} />
       </div>
 
       <div className="sform-address-row">
@@ -86,7 +89,7 @@ export function AddressInput({ id, legend = 'Address', className, required, ...r
           aria-required={required}
           aria-describedby={`${id}-postal-error`}
         />
-        <span id={`${id}-postal-error`} className="sform-error-slot" aria-live="polite" />
+        <InlineError fieldId={`${id}-postal`} error={errors.postal} />
       </div>
 
       <div className="sform-address-row">
@@ -99,12 +102,11 @@ export function AddressInput({ id, legend = 'Address', className, required, ...r
           aria-required={required}
           aria-describedby={`${id}-country-error`}
         />
-        <span id={`${id}-country-error`} className="sform-error-slot" aria-live="polite" />
+        <InlineError fieldId={`${id}-country`} error={errors.country} />
       </div>
 
       {/* Group-level error for fieldset-wide validation (e.g. address not found) */}
-      {/* FUTURE: <InlineError id={errorId} fieldId={id} /> */}
-      <span id={errorId} className="sform-error-slot" aria-live="polite" />
+      <InlineError fieldId={id} />
     </fieldset>
   )
 }

@@ -1,5 +1,3 @@
-import React from 'react'
-
 interface InlineErrorProps {
   // Must match the `id` of the associated input. Renders as id="${fieldId}-error",
   // which all input components already point to via aria-describedby.

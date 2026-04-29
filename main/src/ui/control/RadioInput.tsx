@@ -1,5 +1,6 @@
 import React from 'react'
 import { Options } from './Options'
+import { InlineError } from '../errors/InlineError'
 import type { OptionItem } from '../../types'
 
 interface RadioInputProps extends React.FieldsetHTMLAttributes<HTMLFieldSetElement> {
@@ -10,17 +11,16 @@ interface RadioInputProps extends React.FieldsetHTMLAttributes<HTMLFieldSetEleme
   required?: boolean
   value?: string
   onChange?: React.ChangeEventHandler<HTMLInputElement>
+  error?: string | null
 }
 
-export function RadioInput({ id, legend, options, className, required, value, onChange, ...rest }: RadioInputProps) {
-  const errorId = `${id}-error`
-
+export function RadioInput({ id, legend, options, className, required, value, onChange, error, ...rest }: RadioInputProps) {
   // `required` is not a valid <fieldset> attribute — applied to inner inputs via Options
   return (
     <fieldset
       id={id}
       className={['sform-field sform-field--radio', className].filter(Boolean).join(' ')}
-      aria-describedby={errorId}
+      aria-describedby={`${id}-error`}
       aria-required={required}
       {...rest}
     >
@@ -42,8 +42,7 @@ export function RadioInput({ id, legend, options, className, required, value, on
         radioValue={value}
         onChange={onChange}
       />
-      {/* FUTURE: <InlineError id={errorId} fieldId={id} /> */}
-      <span id={errorId} className="sform-error-slot" aria-live="polite" />
+      <InlineError fieldId={id} error={error} />
     </fieldset>
   )
 }

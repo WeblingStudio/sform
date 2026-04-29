@@ -1,15 +1,15 @@
 import React from 'react'
+import { InlineError } from '../errors/InlineError'
 
 interface TextInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   id: string
   label: string
   className?: string
+  error?: string | null
   // type defaults to 'text'; pass 'email', 'tel', 'url', 'search', 'password' as needed
 }
 
-export function TextInput({ id, label, className, required, type = 'text', ...rest }: TextInputProps) {
-  const errorId = `${id}-error`
-
+export function TextInput({ id, label, className, required, error, type = 'text', ...rest }: TextInputProps) {
   return (
     <div className={['sform-field', className].filter(Boolean).join(' ')}>
       <label htmlFor={id}>
@@ -21,12 +21,11 @@ export function TextInput({ id, label, className, required, type = 'text', ...re
         type={type}
         required={required}
         aria-required={required}
-        aria-describedby={errorId}
+        aria-describedby={`${id}-error`}
         // FUTURE: onFocus, onBlur, onChange wired to useInteractionCheck + useEntryDuration
         {...rest}
       />
-      {/* FUTURE: <InlineError id={errorId} fieldId={id} /> */}
-      <span id={errorId} className="sform-error-slot" aria-live="polite" />
+      <InlineError fieldId={id} error={error} />
     </div>
   )
 }

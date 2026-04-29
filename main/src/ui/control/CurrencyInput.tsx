@@ -1,4 +1,5 @@
 import React from 'react'
+import { InlineError } from '../errors/InlineError'
 
 interface CurrencyInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   id: string
@@ -6,6 +7,7 @@ interface CurrencyInputProps extends React.InputHTMLAttributes<HTMLInputElement>
   className?: string
   currencySymbol?: string
   currencyCode?: string
+  error?: string | null
 }
 
 export function CurrencyInput({
@@ -15,9 +17,9 @@ export function CurrencyInput({
   required,
   currencySymbol = '$',
   currencyCode,
+  error,
   ...rest
 }: CurrencyInputProps) {
-  const errorId = `${id}-error`
   const ariaLabel = currencyCode ? `${label} (${currencyCode})` : label
 
   return (
@@ -39,14 +41,13 @@ export function CurrencyInput({
           required={required}
           aria-required={required}
           aria-label={ariaLabel}
-          aria-describedby={errorId}
+          aria-describedby={`${id}-error`}
           // FUTURE: onBlur wired to useFormValidation for currency format check
           // FUTURE: onChange wired to useInteractionCheck + useEntryDuration
           {...rest}
         />
       </div>
-      {/* FUTURE: <InlineError id={errorId} fieldId={id} /> */}
-      <span id={errorId} className="sform-error-slot" aria-live="polite" />
+      <InlineError fieldId={id} error={error} />
     </div>
   )
 }

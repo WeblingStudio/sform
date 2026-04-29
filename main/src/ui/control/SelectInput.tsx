@@ -1,5 +1,6 @@
 import React from 'react'
 import { Options } from './Options'
+import { InlineError } from '../errors/InlineError'
 import type { OptionItem } from '../../types'
 
 interface SelectInputProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
@@ -8,11 +9,10 @@ interface SelectInputProps extends React.SelectHTMLAttributes<HTMLSelectElement>
   options: OptionItem[]
   className?: string
   placeholder?: string
+  error?: string | null
 }
 
-export function SelectInput({ id, label, options, className, required, placeholder, ...rest }: SelectInputProps) {
-  const errorId = `${id}-error`
-
+export function SelectInput({ id, label, options, className, required, placeholder, error, ...rest }: SelectInputProps) {
   return (
     <div className={['sform-field', className].filter(Boolean).join(' ')}>
       <label htmlFor={id}>
@@ -29,7 +29,7 @@ export function SelectInput({ id, label, options, className, required, placehold
         id={id}
         required={required}
         aria-required={required}
-        aria-describedby={errorId}
+        aria-describedby={`${id}-error`}
         defaultValue={placeholder ? '' : undefined}
         // FUTURE: onFocus triggers options DOM exposure via useInteractionCheck
         {...rest}
@@ -41,8 +41,7 @@ export function SelectInput({ id, label, options, className, required, placehold
         )}
         <Options mode="select" options={options} />
       </select>
-      {/* FUTURE: <InlineError id={errorId} fieldId={id} /> */}
-      <span id={errorId} className="sform-error-slot" aria-live="polite" />
+      <InlineError fieldId={id} error={error} />
     </div>
   )
 }

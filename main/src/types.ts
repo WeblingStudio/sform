@@ -17,3 +17,8 @@ export interface ValidationEntry {
 }  
 
 export type FormErrorsConfig = Readonly<Record<string, ValidationEntry[]>>
+
+export interface PageConfig {
+  id: string
+  label: string
+}

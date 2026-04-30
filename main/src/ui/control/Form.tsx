@@ -3,9 +3,10 @@ import { useFormValidation } from '../../hooks/useFormValidation'
 import { useSecureSubmit } from '../../hooks/useSecureSubmit'
 import { FormErrorsProvider } from '../../context/FormErrorsContext'
 import { UserActionsProvider, useUserActionsContext } from '../../context/UserActionsContext'
+import { FormProgressProvider } from '../../context/FormProgressContext'
 import type { InlineMode } from '../../context/FormErrorsContext'
 import type { FormStateResult } from '../../hooks/useFormState'
-import type { FormErrorsConfig, FormValues } from '../../types'
+import type { FormErrorsConfig, FormValues, PageConfig } from '../../types'
 import { joinClasses } from '../../utils/class'
 
 export interface FormSubmitSecurity {
@@ -31,15 +32,17 @@ interface FormProps extends Omit<React.FormHTMLAttributes<HTMLFormElement>, 'onS
   // in React state and used as the source of truth for validation on submit.
   formState?: FormStateResult
   csrfToken?: string
+  pages?: PageConfig[]
   onSubmit?: (e: React.SubmitEvent<HTMLFormElement>, security: FormSubmitSecurity) => void
 }
 
-// Outer shell — provides UserActionsProvider so FormCore hooks can read it.
+// Outer shell — provides UserActionsProvider and FormProgressProvider so FormCore hooks can read them.
 export function Form(props: FormProps) {
   return (
     <UserActionsProvider>
-      {/* FUTURE: <FormProgressContext.Provider> wraps here */}
-      <FormCore {...props} />
+      <FormProgressProvider pages={props.pages ?? []}>
+        <FormCore {...props} />
+      </FormProgressProvider>
     </UserActionsProvider>
   )
 }
@@ -53,6 +56,7 @@ function FormCore({
   inlineMode = 'blur',
   formState,
   csrfToken,
+  pages: _pages,
   ...rest
 }: FormProps) {
   const validation = useFormValidation(errorsConfig)

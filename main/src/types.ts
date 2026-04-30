@@ -1,5 +1,5 @@
 export interface FormValues {
-  [key: string]: string
+  [key: string]: unknown
 }
 
 export interface OptionItem {
@@ -9,11 +9,11 @@ export interface OptionItem {
   // encryptedValue?: string  // reserved: future encryption layer
 }
 
-export type ValidationFn = (value: string, formValues: FormValues) => string | null
+export type ValidationFn = (value: unknown, formValues: FormValues) => string | null
 
 export interface ValidationEntry {
   label: string
-  callback: ValidationFn
+  validate: ValidationFn
 }  
 
-export type FormErrorsConfig = Record<string, ValidationEntry[]>
+export type FormErrorsConfig = Readonly<Record<string, ValidationEntry[]>>

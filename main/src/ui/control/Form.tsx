@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react'
 import { useFormValidation } from '../../hooks/useFormValidation'
 import { FormErrorsProvider } from '../../context/FormErrorsContext'
+import { UserActionsProvider } from '../../context/UserActionsContext'
 import type { InlineMode } from '../../context/FormErrorsContext'
 import type { FormStateResult } from '../../hooks/useFormState'
 import type { FormErrorsConfig, FormValues } from '../../types'
@@ -66,17 +67,18 @@ export function Form({
   }
 
   return (
-    // FUTURE: <UserActionsContext.Provider> wraps here (outermost — tracks all interactions)
-    // FUTURE: <FormProgressContext.Provider> wraps here
-    <FormErrorsProvider value={contextValue}>
-      <form
-        className={joinClasses('sform', className)}
-        onSubmit={handleSubmit}
-        noValidate
-        {...rest}
-      >
-        {children}
-      </form>
-    </FormErrorsProvider>
+    <UserActionsProvider>
+      {/* FUTURE: <FormProgressContext.Provider> wraps here */}
+      <FormErrorsProvider value={contextValue}>
+        <form
+          className={joinClasses('sform', className)}
+          onSubmit={handleSubmit}
+          noValidate
+          {...rest}
+        >
+          {children}
+        </form>
+      </FormErrorsProvider>
+    </UserActionsProvider>
   )
 }

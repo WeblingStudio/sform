@@ -1,6 +1,7 @@
 import React from 'react'
 import { useInteractionCheck } from '../../hooks/useInteractionCheck'
 import { useFormField } from '../../hooks/useFormField'
+import { useUserActionsContext } from '../../context/UserActionsContext'
 import { InlineError } from '../errors/InlineError'
 import { joinClasses } from '../../utils/class'
 
@@ -24,8 +25,7 @@ export function CheckboxInput({
 
   const interaction = useInteractionCheck()
   const { fieldError, triggerValidation, setFormValue } = useFormField(id, error)
-
-  // FUTURE: interaction.hasCompletedInteraction + interaction.allTrusted reported to UserActionsContext.
+  const userActionsCtx = useUserActionsContext()
 
   const handleFocus: React.FocusEventHandler<HTMLInputElement> = (e) => {
     interaction.handlers.onFocus(e)
@@ -43,6 +43,10 @@ export function CheckboxInput({
     interaction.handlers.onBlur(e)
     // Validation rules treat 'true' as checked and '' as unchecked.
     triggerValidation(e.currentTarget.checked ? 'true' : '')
+    userActionsCtx?.reportFieldActivity(id, {
+      hasCompletedInteraction: interaction.hasCompletedInteraction,
+      allTrusted: interaction.allTrusted,
+    })
     externalOnBlur?.(e)
   }
 

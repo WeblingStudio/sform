@@ -15,8 +15,9 @@ Package manager is **pnpm**. Bundler is **Rollup** with TypeScript. React 19 is 
 ## TypeScript / React 19 notes
 
 - `React.FormEvent` is **deprecated** in React 19 + TypeScript 6. Use `React.SubmitEvent<HTMLFormElement>` for form submit handlers.
-- Variables intentionally unused while awaiting context wiring are prefixed `_` (e.g. `_validation`) to suppress TypeScript `[6133]` without removing the hook call.
+- Variables intentionally unused while awaiting context wiring are prefixed `_` to suppress TypeScript `[6133]` without removing the hook call.
 - No tsconfig or rollup config exists yet — TypeScript is run via Babel (`@babel/preset-react`).
+- Hook return objects and event handlers are wrapped in `useMemo` / `useCallback` throughout. Stable references prevent cascade re-renders when context consumers only need to re-render on actual state changes. Do not remove these memos — the context tree depends on them.
 
 ## Architecture
 
@@ -24,9 +25,11 @@ Package manager is **pnpm**. Bundler is **Rollup** with TypeScript. React 19 is 
 
 ```
 src/
+  index.ts      # Public package entry point — re-exports all consumer-facing hooks, components, and types
   types.ts      # Shared types: OptionItem, FormValues, ValidationFn, ValidationEntry, FormErrorsConfig
   context/      # React contexts shared across the form tree
   hooks/        # Reusable logic consumed by components
+  utils/        # Pure utility functions (e.g. class.ts → joinClasses)
   ui/
     control/    # Form and input components
     layout/     # Page, section, and column structure
@@ -46,15 +49,39 @@ src/
 
 ### Context layer
 
-Three contexts drive all cross-component state (not yet implemented — stubs in `Form.tsx`):
+Three contexts drive all cross-component state:
 
-- **`FormErrorsContext`** — holds `FormValidationResult` from `useFormValidation`; consumed by error components and `useSecureSubmit` to suppress submission.
-- **`FormProgressContext`** — tracks current page, latest page reached, current node, and percentage complete for multi-page forms.
-- **`UserActionsContext`** — audit log of user interactions. Each field hook (`useInteractionCheck`, `useEntryDuration`) reports its results here on blur. Memory is periodically cleared to avoid bloat, but suspicious flags must be preserved before the entry is dropped.
+- **`FormErrorsContext`** ✅ implemented — holds `FormValidationResult` + `inlineMode` + `hasSubmitted` + `formValues` + `setFormValue`; consumed by `useFormField`, `ErrorList`, and (FUTURE) `useSecureSubmit`. Returns `null` when used outside a `<Form>` — all consumers degrade gracefully.
+- **`FormProgressContext`** — FUTURE. Tracks current page, latest page reached, current node, and percentage complete for multi-page forms.
+- **`UserActionsContext`** — FUTURE. Audit log of user interactions. Each field hook (`useInteractionCheck`, `useEntryDuration`) reports its results here on blur. Memory is periodically cleared to avoid bloat, but suspicious flags must be preserved before the entry is dropped.
 
 `<Form>` is the context provider root. All other components must be rendered inside it.
 
 ### Hook responsibilities and return shapes
+
+#### `useFormState(initialValues?)` — public API, consumed by `<Form formState>`
+Manages controlled form state. Pass the result to `<Form formState={...}>` to enable tracked field values, cross-field validation on blur, and `isDirty` detection.
+```ts
+{
+  values: FormValues                            // current field values, keyed by field id
+  setValue: (fieldId: string, value: unknown) => void  // called automatically by input components
+  setValues: (newValues: FormValues) => void    // batch-load saved or server-provided content
+  reset: (toValues?: FormValues) => void        // reset to initial values, or to provided values
+  isDirty: boolean                              // true if any value differs from initial
+}
+```
+`initialValues` is captured in a `useRef` at mount so `isDirty` is stable regardless of inline object literals in the parent render. `isDirty` uses a union-of-keys check — keys added by conditional fields that get filled by the user count as dirty (intentional; conditional fields do not need zero-value declarations). When `formState` is absent from `<Form>`, submit falls back to `FormData`.
+
+#### `useFormField(fieldId, propError?)` — all input components
+Adapter between `FormErrorsContext` and individual input components. Returns `null` from all methods when used outside a `<Form>`.
+```ts
+{
+  fieldError: string | null        // context is authoritative; propError is fallback for standalone use
+  triggerValidation: (value: string) => void  // no-op unless inlineMode === 'blur'
+  setFormValue: (value: unknown) => void      // writes to FormErrorsContext → useFormState
+}
+```
+`triggerValidation` passes `ctx.formValues` to `validate()` so cross-field rules have access to the full current state at blur time.
 
 #### `useEntryDuration()` — per field, `HTMLInputElement` only
 Measures minimum interval between consecutive `onChange` events per focus session. Sets `isSuspicious` on blur if any interval < 50 ms.
@@ -68,12 +95,12 @@ Measures minimum interval between consecutive `onChange` events per focus sessio
 ```
 
 #### `useInteractionCheck<T extends HTMLElement>()` — per field, generic
-Tracks `isTrusted` on each event. `wasInteracted` only ever sets `true`. `allTrusted` only ever goes `false`.
+Tracks `isTrusted` on each event. `hasCompletedInteraction` only ever sets `true`. `allTrusted` is evaluated at blur-end: it is set `true` only if the entire focus session (focus → changes → blur) was fully trusted. This allows legitimate users who accidentally triggered devtools to recover trust by completing a clean UI interaction. It never resets at focus-start (that would cause mid-session flicker).
 ```ts
 {
   handlers: { onFocus, onChange, onBlur }  // T-typed; use <HTMLSelectElement> for selects
-  wasInteracted: boolean  // FUTURE → UserActionsContext / useSecureSubmit gate
-  allTrusted: boolean     // FUTURE → UserActionsContext
+  hasCompletedInteraction: boolean  // FUTURE → UserActionsContext / useSecureSubmit gate
+  allTrusted: boolean               // FUTURE → UserActionsContext
 }
 ```
 
@@ -125,11 +152,16 @@ Layered checks, in order of operation:
 
 ### Validation model
 
-- Inline errors: shown on **blur**, sourced from `FormErrorsConfig` via `useFormValidation.validate()`.
-- Error list: shown on **submit attempt** only; consumer gates `<ErrorList>` on a `hasSubmitted` flag.
+- **`inlineMode`** on `<Form>` controls when inline errors appear:
+  - `'blur'` (default) — errors shown immediately on field blur via `useFormField.triggerValidation`
+  - `'submit'` — blur is a no-op; errors appear only after the first submit attempt
+  - `'page'` — same as submit for now; FUTURE: `FormProgressContext` will call `validateAll` for current-page fields on navigation
+- Inline errors: sourced from `FormErrorsConfig` via `useFormValidation.validate(fieldId, value, formValues)`. `formValues` is passed from `FormErrorsContext` so cross-field rules have the full current state at blur time.
+- Error list: self-populates from `FormErrorsContext` after the first submit attempt when placed inside a `<Form>`. Pass `errors` prop explicitly only when `onNavigate` callbacks are needed (multi-page forms).
 - `<ErrorList>` uses `role="alert"` (announces on DOM insertion); `<InlineError>` uses `aria-live="polite"` (always in DOM, announces on content change).
 - `<ErrorRefLink>` scroll+focus uses `requestAnimationFrame` to wait for any page navigation before locating the target field via `document.getElementById(fieldId)`.
 - Submission is suppressed if `FormErrorsContext` contains any errors or if any security check fails.
+- `CheckboxInput` stores form state as `'true'` (checked) or `''` (unchecked) — not as a boolean. This keeps `FormValues` as `Record<string, string>` and is consistent with validation rules that check for `'true'`.
 
 ### Component contracts
 
@@ -151,16 +183,35 @@ Hooks are wired inside components by destructuring external handlers from `...re
 const { onChange: externalOnChange, onFocus: externalOnFocus, onBlur: externalOnBlur, ...inputRest } = rest
 const interaction = useInteractionCheck()
 const duration = useEntryDuration()
+const { fieldError, triggerValidation, setFormValue } = useFormField(id, error)
 
-const onBlur: React.FocusEventHandler<HTMLInputElement> = (e) => {
+const handleChange: React.ChangeEventHandler<HTMLInputElement> = (e) => {
+  interaction.handlers.onChange(e)
+  duration.handlers.onChange(e)
+  setFormValue(e.currentTarget.value)   // updates FormErrorsContext → useFormState
+  externalOnChange?.(e)
+}
+
+const handleBlur: React.FocusEventHandler<HTMLInputElement> = (e) => {
   interaction.handlers.onBlur(e)
   duration.handlers.onBlur(e)
+  triggerValidation(e.currentTarget.value)
   externalOnBlur?.(e)
 }
 // attach onFocus / onChange / onBlur explicitly; spread inputRest (no event handler conflicts)
 ```
 
 `RadioInput` applies `useInteractionCheck<HTMLFieldSetElement>()` on the fieldset; `onChange` from individual radios is cast to suppress the element-type mismatch (the `isTrusted` check inside is element-agnostic).
+
+`AddressInput` calls `useFormField` once per sub-field and wires `onChange` / `onBlur` inline on each `<input>` — there is no shared `handleChange` handler.
+
+### Utilities
+
+**`src/utils/class.ts`** — `joinClasses(...classes)` filters falsy values and joins with a space. Use it everywhere a component builds a `className` from multiple parts. Never use inline `[...].filter(Boolean).join(' ')`.
+
+```ts
+joinClasses('sform-field', isActive && 'sform-field--active', className)
+```
 
 ### CSS class naming
 

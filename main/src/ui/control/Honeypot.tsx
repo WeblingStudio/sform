@@ -1,4 +1,5 @@
 import React from 'react'
+import { useUserActionsContext } from '../../context/UserActionsContext'
 
 interface HoneypotProps {
   // Must NOT be 'honeypot', 'hp', or any obvious trap identifier.
@@ -21,6 +22,7 @@ const hiddenStyle: React.CSSProperties = {
 export function Honeypot({ fieldName = 'website' }: HoneypotProps) {
   // Label text matches the field name so bots that parse label text see a realistic field
   const labelText = fieldName.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+  const userActionsCtx = useUserActionsContext()
 
   return (
     // aria-hidden: real users must never know this field exists.
@@ -33,8 +35,7 @@ export function Honeypot({ fieldName = 'website' }: HoneypotProps) {
         name={fieldName}
         tabIndex={-1}
         autoComplete="off"
-        // FUTURE: onChange notifies UserActionsContext of a honeypot fill event;
-        // useSecureSubmit detects this and silently aborts form submission.
+        onChange={() => userActionsCtx?.reportHoneypotFill(fieldName)}
       />
     </div>
   )

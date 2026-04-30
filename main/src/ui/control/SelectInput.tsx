@@ -1,6 +1,7 @@
 import React from 'react'
 import { useInteractionCheck } from '../../hooks/useInteractionCheck'
 import { useFormField } from '../../hooks/useFormField'
+import { useUserActionsContext } from '../../context/UserActionsContext'
 import { Options } from './Options'
 import { InlineError } from '../errors/InlineError'
 import type { OptionItem } from '../../types'
@@ -20,8 +21,8 @@ export function SelectInput({ id, label, options, className, required, placehold
 
   const interaction = useInteractionCheck<HTMLSelectElement>()
   const { fieldError, triggerValidation, setFormValue } = useFormField(id, error)
+  const userActionsCtx = useUserActionsContext()
 
-  // FUTURE: interaction.hasCompletedInteraction + interaction.allTrusted reported to UserActionsContext.
   // FUTURE: onFocus also triggers options DOM exposure via useInteractionCheck state.
 
   const handleFocus: React.FocusEventHandler<HTMLSelectElement> = (e) => {
@@ -38,6 +39,10 @@ export function SelectInput({ id, label, options, className, required, placehold
   const handleBlur: React.FocusEventHandler<HTMLSelectElement> = (e) => {
     interaction.handlers.onBlur(e)
     triggerValidation(e.currentTarget.value)
+    userActionsCtx?.reportFieldActivity(id, {
+      hasCompletedInteraction: interaction.hasCompletedInteraction,
+      allTrusted: interaction.allTrusted,
+    })
     externalOnBlur?.(e)
   }
 

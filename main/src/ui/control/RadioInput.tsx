@@ -1,6 +1,7 @@
 import React from 'react'
 import { useInteractionCheck } from '../../hooks/useInteractionCheck'
 import { useFormField } from '../../hooks/useFormField'
+import { useUserActionsContext } from '../../context/UserActionsContext'
 import { Options } from './Options'
 import { InlineError } from '../errors/InlineError'
 import type { OptionItem } from '../../types'
@@ -24,8 +25,7 @@ export function RadioInput({ id, legend, options, className, required, value, on
   // radio inputs, and onChange is wrapped below before threading into Options.
   const interaction = useInteractionCheck<HTMLFieldSetElement>()
   const { fieldError, triggerValidation, setFormValue } = useFormField(id, error)
-
-  // FUTURE: interaction.hasCompletedInteraction + interaction.allTrusted reported to UserActionsContext.
+  const userActionsCtx = useUserActionsContext()
 
   const handleFocus: React.FocusEventHandler<HTMLFieldSetElement> = (e) => {
     interaction.handlers.onFocus(e)
@@ -37,6 +37,10 @@ export function RadioInput({ id, legend, options, className, required, value, on
     // Fieldset has no .value — use the controlled value prop. '' when nothing selected
     // triggers required validation rules.
     triggerValidation(value ?? '')
+    userActionsCtx?.reportFieldActivity(id, {
+      hasCompletedInteraction: interaction.hasCompletedInteraction,
+      allTrusted: interaction.allTrusted,
+    })
     externalOnBlur?.(e)
   }
 

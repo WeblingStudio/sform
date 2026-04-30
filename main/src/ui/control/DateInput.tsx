@@ -2,6 +2,7 @@ import React from 'react'
 import { useInteractionCheck } from '../../hooks/useInteractionCheck'
 import { useEntryDuration } from '../../hooks/useEntryDuration'
 import { useFormField } from '../../hooks/useFormField'
+import { useUserActionsContext } from '../../context/UserActionsContext'
 import { InlineError } from '../errors/InlineError'
 import { joinClasses } from '../../utils/class'
 
@@ -19,9 +20,7 @@ export function DateInput({ id, label, className, required, error, type = 'date'
   const interaction = useInteractionCheck()
   const duration = useEntryDuration()
   const { fieldError, triggerValidation, setFormValue } = useFormField(id, error)
-
-  // FUTURE: interaction.hasCompletedInteraction + interaction.allTrusted + duration.isSuspicious
-  // reported to UserActionsContext on blur; read by useSecureSubmit to gate submission.
+  const userActionsCtx = useUserActionsContext()
 
   const handleFocus: React.FocusEventHandler<HTMLInputElement> = (e) => {
     interaction.handlers.onFocus(e)
@@ -40,6 +39,11 @@ export function DateInput({ id, label, className, required, error, type = 'date'
     interaction.handlers.onBlur(e)
     duration.handlers.onBlur(e)
     triggerValidation(e.currentTarget.value)
+    userActionsCtx?.reportFieldActivity(
+      id,
+      { hasCompletedInteraction: interaction.hasCompletedInteraction, allTrusted: interaction.allTrusted },
+      { isSuspicious: duration.isSuspicious, changeCount: duration.changeCount, minKeystrokeInterval: duration.minKeystrokeInterval }
+    )
     externalOnBlur?.(e)
   }
 

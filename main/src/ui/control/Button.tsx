@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react'
 import { usePreventSpamClicks } from '../../hooks/usePreventSpamClicks'
+import { useUserActionsContext } from '../../context/UserActionsContext'
 import { joinClasses } from '../../utils/class'
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -20,9 +21,12 @@ export function Button({
 }: ButtonProps) {
   const { onClick: externalOnClick, ...buttonRest } = rest
 
-  const { isLocked, onClickWrapper, reset } = usePreventSpamClicks()
+  const { isLocked, clickCount, onClickWrapper, reset } = usePreventSpamClicks()
+  const userActionsCtx = useUserActionsContext()
 
-  // FUTURE: clickCount reported to UserActionsContext audit log.
+  useEffect(() => {
+    if (clickCount > 0) userActionsCtx?.reportSpamClicks(clickCount)
+  }, [clickCount, userActionsCtx])
 
   useEffect(() => {
     if (isLocked && !isLoading) {

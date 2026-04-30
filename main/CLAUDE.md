@@ -51,11 +51,39 @@ src/
 
 Three contexts drive all cross-component state:
 
-- **`FormErrorsContext`** ✅ implemented — holds `FormValidationResult` + `inlineMode` + `hasSubmitted` + `formValues` + `setFormValue`; consumed by `useFormField`, `ErrorList`, and (FUTURE) `useSecureSubmit`. Returns `null` when used outside a `<Form>` — all consumers degrade gracefully.
+- **`FormErrorsContext`** ✅ implemented — holds `FormValidationResult` + `inlineMode` + `hasSubmitted` + `formValues` + `setFormValue`; consumed by `useFormField`, `ErrorList`, and `useSecureSubmit`. Returns `null` when used outside a `<Form>` — all consumers degrade gracefully.
+- **`UserActionsContext`** ✅ implemented — in-memory audit log of field interactions and security signals. Field components report to it on blur via `reportFieldActivity`; `Honeypot` reports via `reportHoneypotFill`; `Button` reports spam clicks via `reportSpamClicks`. Read by `useSecureSubmit` to gate submission. Returns `null` outside a `<Form>`.
+  ```ts
+  {
+    reportFieldActivity(fieldId, interaction, duration?)  // called on blur by input components
+    reportHoneypotFill(fieldName)                        // called by <Honeypot> on onChange
+    reportSpamClicks(clickCount)                         // called by <Button> on clickCount change
+    hasHoneypotFill: boolean      // monotonic — set once, never cleared
+    hasSuspiciousActivity: boolean // monotonic — covers isSuspiciousEver + everUntrusted
+    spamClickCount: number
+    getFieldEntry(fieldId) → FieldAuditEntry | undefined // point query for useSecureSubmit
+  }
+  ```
+  `FieldAuditEntry` carries `hasCompletedInteraction`, `allTrusted`, `everUntrusted` (sticky), `isSuspiciousEver` (sticky), `changeCount`, `minKeystrokeInterval`, and `lastReportedAt`. The log is bounded at 50 entries — non-suspicious entries are trimmed first; suspicious entries are never dropped.
 - **`FormProgressContext`** — FUTURE. Tracks current page, latest page reached, current node, and percentage complete for multi-page forms.
-- **`UserActionsContext`** — FUTURE. Audit log of user interactions. Each field hook (`useInteractionCheck`, `useEntryDuration`) reports its results here on blur. Memory is periodically cleared to avoid bloat, but suspicious flags must be preserved before the entry is dropped.
 
 `<Form>` is the context provider root. All other components must be rendered inside it.
+
+#### Inner component pattern — `Form` / `FormCore`
+
+`Form` renders `UserActionsProvider`, so hooks called inside `Form`'s own function body run **outside** the provider and get `null` context. To work around this, `Form` is a thin shell that renders `UserActionsProvider`, and all hook calls live in `FormCore` — an unexported inner component rendered as `UserActionsProvider`'s child:
+
+```tsx
+export function Form(props: FormProps) {
+  return (
+    <UserActionsProvider>
+      <FormCore {...props} />  // hooks here can read UserActionsContext ✓
+    </UserActionsProvider>
+  )
+}
+```
+
+Apply this same pattern for any future context providers added to `Form` (e.g. `FormProgressContext`).
 
 ### Hook responsibilities and return shapes
 
@@ -84,11 +112,11 @@ Adapter between `FormErrorsContext` and individual input components. Returns `nu
 `triggerValidation` passes `ctx.formValues` to `validate()` so cross-field rules have access to the full current state at blur time.
 
 #### `useEntryDuration()` — per field, `HTMLInputElement` only
-Measures minimum interval between consecutive `onChange` events per focus session. Sets `isSuspicious` on blur if any interval < 50 ms.
+Measures minimum interval between consecutive `onChange` events per focus session. Sets `isSuspicious` on blur if any interval < 50 ms. Resets on focus, so re-entry can clear the flag at the hook level — but `UserActionsContext` preserves `isSuspiciousEver` across re-reports.
 ```ts
 {
   handlers: { onFocus, onChange, onBlur }  // attach to <input>
-  isSuspicious: boolean   // FUTURE → UserActionsContext
+  isSuspicious: boolean        // → reported to UserActionsContext on blur
   changeCount: number
   minKeystrokeInterval: number | null
 }
@@ -99,8 +127,8 @@ Tracks `isTrusted` on each event. `hasCompletedInteraction` only ever sets `true
 ```ts
 {
   handlers: { onFocus, onChange, onBlur }  // T-typed; use <HTMLSelectElement> for selects
-  hasCompletedInteraction: boolean  // FUTURE → UserActionsContext / useSecureSubmit gate
-  allTrusted: boolean               // FUTURE → UserActionsContext
+  hasCompletedInteraction: boolean  // → reported to UserActionsContext on blur
+  allTrusted: boolean               // → reported to UserActionsContext on blur
 }
 ```
 
@@ -108,10 +136,21 @@ Tracks `isTrusted` on each event. `hasCompletedInteraction` only ever sets `true
 First click fires handler and locks. Additional clicks are counted silently.
 ```ts
 {
-  isLocked: boolean    // drives disabled on <button>
-  clickCount: number   // FUTURE → UserActionsContext
-  wrap(handler?)       // wraps onClick; call as wrap(externalOnClick)
-  reset()              // FUTURE → called by FormErrorsContext on validation failure
+  isLocked: boolean         // drives disabled on <button>
+  clickCount: number        // → reported to UserActionsContext via useEffect in Button
+  onClickWrapper(handler?)  // wraps onClick; call as onClickWrapper(externalOnClick)
+  reset()                   // called by Button when isLoading clears; resets clickCount to 0
+}
+```
+
+#### `useSecureSubmit({ errorsConfig, csrfToken? })` — `FormCore` only (internal)
+Reads `UserActionsContext` and gates submission. Called inside `FormCore` (inside `UserActionsProvider`) — never call it in a component that renders its own `UserActionsProvider`.
+```ts
+{
+  isSubmissionSafe(submitValues: FormValues) → boolean
+  // Blocks if: hasHoneypotFill || hasSuspiciousActivity
+  // || any valued field in errorsConfig has no FieldAuditEntry with hasCompletedInteraction
+  csrfHeaders: Record<string, string>  // { 'X-CSRF-Token': token } or {}
 }
 ```
 
@@ -143,12 +182,24 @@ Security checks must **never interrupt a valid user action**. They run silently 
 
 Layered checks, in order of operation:
 
-1. **Honeypot** — `<Honeypot>` renders hidden fields; a filled honeypot aborts submission silently.
-2. **Interaction check** — `useInteractionCheck` ensures each field was touched by a real DOM event, not script.
-3. **Entry duration** — `useEntryDuration` compares keystroke timing against human-plausible ranges (< 50 ms between changes = suspicious).
-4. **Options exposure** — `<SelectInput>` / `<RadioInput>` only expose options to the DOM on a user-triggered interaction, never on mount. Values are encrypted at render time and decrypted in form state only via a user-triggered change event.
-5. **Spam click** — `usePreventSpamClicks` disables the submit button after the first click and counts repeat attempts.
-6. **Secure submit** — `useSecureSubmit` runs all of the above plus attaches the CSRF token as a request header before the network call.
+1. **Honeypot** ✅ — `<Honeypot>` renders hidden fields; `onChange` reports to `UserActionsContext`; `useSecureSubmit` aborts submission silently if `hasHoneypotFill`.
+2. **Interaction check** ✅ — `useInteractionCheck` ensures each field was touched by a real DOM event; results reported to `UserActionsContext` on blur; `useSecureSubmit` blocks if any valued field has no completed interaction.
+3. **Entry duration** ✅ — `useEntryDuration` compares keystroke timing against human-plausible ranges (< 50 ms = suspicious); results reported to `UserActionsContext`; `useSecureSubmit` blocks on `hasSuspiciousActivity`.
+4. **Options exposure** — FUTURE. `<SelectInput>` / `<RadioInput>` will only expose options to the DOM on a user-triggered interaction, never on mount. Values will be encrypted at render time and decrypted only via a user-triggered change event.
+5. **Spam click** ✅ — `usePreventSpamClicks` disables the submit button after the first click and counts repeat attempts. Count is reported to `UserActionsContext` and included in `FormSubmitSecurity` for consumer telemetry. Not a blocking gate — the button `disabled` state already prevents double-submission.
+6. **Secure submit** ✅ — `useSecureSubmit` (internal to `FormCore`) checks `UserActionsContext` signals and blocks `onSubmit` silently if any check fails. CSRF token is delivered to the consumer as `csrfHeaders` in the second argument of `onSubmit`.
+
+`onSubmit` on `<Form>` has a custom signature (not the standard React `FormEventHandler`):
+```ts
+onSubmit?: (e: React.SubmitEvent<HTMLFormElement>, security: FormSubmitSecurity) => void
+
+interface FormSubmitSecurity {
+  csrfHeaders: Record<string, string>  // { 'X-CSRF-Token': token } or {}
+  spamClickCount: number               // for consumer telemetry
+}
+```
+
+`AddressInput` sub-fields are a known gap — they have no `useInteractionCheck` / `useEntryDuration` and do not report to `UserActionsContext`.
 
 ### Validation model
 
@@ -166,7 +217,7 @@ Layered checks, in order of operation:
 ### Component contracts
 
 - **Interface inheritance**: components extend the HTML element their `...rest` spreads onto, not generically `HTMLAttributes<HTMLInputElement>`.
-  - `Form` → `FormHTMLAttributes<HTMLFormElement>`
+  - `Form` → `Omit<FormHTMLAttributes<HTMLFormElement>, 'onSubmit'>` (onSubmit is overridden with a custom two-argument signature — see Security model)
   - `TextInput`, `CheckboxInput`, `DateInput`, `CurrencyInput` → `InputHTMLAttributes<HTMLInputElement>`
   - `SelectInput` → `SelectHTMLAttributes<HTMLSelectElement>`
   - `RadioInput`, `AddressInput` → `FieldsetHTMLAttributes<HTMLFieldSetElement>`
@@ -196,9 +247,15 @@ const handleBlur: React.FocusEventHandler<HTMLInputElement> = (e) => {
   interaction.handlers.onBlur(e)
   duration.handlers.onBlur(e)
   triggerValidation(e.currentTarget.value)
+  userActionsCtx?.reportFieldActivity(
+    id,
+    { hasCompletedInteraction: interaction.hasCompletedInteraction, allTrusted: interaction.allTrusted },
+    { isSuspicious: duration.isSuspicious, changeCount: duration.changeCount, minKeystrokeInterval: duration.minKeystrokeInterval }
+  )
   externalOnBlur?.(e)
 }
 // attach onFocus / onChange / onBlur explicitly; spread inputRest (no event handler conflicts)
+// Components without useEntryDuration (CheckboxInput, SelectInput, RadioInput) omit the duration arg
 ```
 
 `RadioInput` applies `useInteractionCheck<HTMLFieldSetElement>()` on the fieldset; `onChange` from individual radios is cast to suppress the element-type mismatch (the `isTrusted` check inside is element-agnostic).

@@ -1,16 +1,22 @@
 import React, { useMemo, useState } from 'react'
 import { useFormValidation } from '../../hooks/useFormValidation'
+import { useSecureSubmit } from '../../hooks/useSecureSubmit'
 import { FormErrorsProvider } from '../../context/FormErrorsContext'
-import { UserActionsProvider } from '../../context/UserActionsContext'
+import { UserActionsProvider, useUserActionsContext } from '../../context/UserActionsContext'
 import type { InlineMode } from '../../context/FormErrorsContext'
 import type { FormStateResult } from '../../hooks/useFormState'
 import type { FormErrorsConfig, FormValues } from '../../types'
 import { joinClasses } from '../../utils/class'
 
+export interface FormSubmitSecurity {
+  csrfHeaders: Record<string, string>
+  spamClickCount: number
+}
+
 const NOOP_SET_VALUE = (_fieldId: string, _value: unknown): void => {}
 const EMPTY_FORM_VALUES: FormValues = {}
 
-interface FormProps extends React.FormHTMLAttributes<HTMLFormElement> {
+interface FormProps extends Omit<React.FormHTMLAttributes<HTMLFormElement>, 'onSubmit'> {
   children: React.ReactNode
   className?: string
   // Validation rules per field id. Passed to useFormValidation to drive
@@ -24,20 +30,35 @@ interface FormProps extends React.FormHTMLAttributes<HTMLFormElement> {
   // Managed form state from useFormState. When provided, field values are tracked
   // in React state and used as the source of truth for validation on submit.
   formState?: FormStateResult
-  // FUTURE: csrfToken?: string consumed by useSecureSubmit
+  csrfToken?: string
+  onSubmit?: (e: React.SubmitEvent<HTMLFormElement>, security: FormSubmitSecurity) => void
 }
 
-export function Form({
+// Outer shell — provides UserActionsProvider so FormCore hooks can read it.
+export function Form(props: FormProps) {
+  return (
+    <UserActionsProvider>
+      {/* FUTURE: <FormProgressContext.Provider> wraps here */}
+      <FormCore {...props} />
+    </UserActionsProvider>
+  )
+}
+
+// Inner component — runs inside UserActionsProvider so useSecureSubmit can read the context.
+function FormCore({
   children,
   className,
   onSubmit,
   errorsConfig = {},
   inlineMode = 'blur',
   formState,
+  csrfToken,
   ...rest
 }: FormProps) {
   const validation = useFormValidation(errorsConfig)
   const [hasSubmitted, setHasSubmitted] = useState(false)
+  const userActionsCtx = useUserActionsContext()
+  const { isSubmissionSafe, csrfHeaders } = useSecureSubmit({ errorsConfig, csrfToken })
 
   const formValues = formState?.values ?? EMPTY_FORM_VALUES
   const setFormValue = formState?.setValue ?? NOOP_SET_VALUE
@@ -56,29 +77,22 @@ export function Form({
       : Object.fromEntries(new FormData(e.currentTarget))
     const isClean = validation.validateAll(submitValues)
     setHasSubmitted(true)
+
     if (!isClean) return
-    // FUTURE: useSecureSubmit orchestrates here:
-    //   1. validateAll already run above
-    //   2. honeypot check via UserActionsContext
-    //   3. interaction + duration checks per field
-    //   4. spam click check via usePreventSpamClicks
-    //   5. attach CSRF token header
-    onSubmit?.(e)
+    if (!isSubmissionSafe(submitValues)) return
+    onSubmit?.(e, { csrfHeaders, spamClickCount: userActionsCtx?.spamClickCount ?? 0 })
   }
 
   return (
-    <UserActionsProvider>
-      {/* FUTURE: <FormProgressContext.Provider> wraps here */}
-      <FormErrorsProvider value={contextValue}>
-        <form
-          className={joinClasses('sform', className)}
-          onSubmit={handleSubmit}
-          noValidate
-          {...rest}
-        >
-          {children}
-        </form>
-      </FormErrorsProvider>
-    </UserActionsProvider>
+    <FormErrorsProvider value={contextValue}>
+      <form
+        className={joinClasses('sform', className)}
+        onSubmit={handleSubmit}
+        noValidate
+        {...rest}
+      >
+        {children}
+      </form>
+    </FormErrorsProvider>
   )
 }

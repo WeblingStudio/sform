@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import type React from 'react'
 
 // Below this interval between consecutive changes, input is considered machine-speed.
@@ -28,16 +28,17 @@ export function useEntryDuration(): EntryDurationResult {
   const [changeCount, setChangeCount] = useState(0)
   const [minKeystrokeInterval, setMinKeystrokeInterval] = useState<number | null>(null)
 
-  const onFocus: React.FocusEventHandler<HTMLInputElement> = () => {
+  // Handlers close only over refs (stable) and state setters (stable) — empty dep arrays are correct.
+  const onFocus = useCallback<React.FocusEventHandler<HTMLInputElement>>(() => {
     lastChangeAt.current = null
     changeCountRef.current = 0
     minIntervalRef.current = null
     setIsSuspicious(false)
     setChangeCount(0)
     setMinKeystrokeInterval(null)
-  }
+  }, [])
 
-  const onChange: React.ChangeEventHandler<HTMLInputElement> = () => {
+  const onChange = useCallback<React.ChangeEventHandler<HTMLInputElement>>(() => {
     const now = Date.now()
     changeCountRef.current += 1
 
@@ -49,9 +50,9 @@ export function useEntryDuration(): EntryDurationResult {
     }
 
     lastChangeAt.current = now
-  }
+  }, [])
 
-  const onBlur: React.FocusEventHandler<HTMLInputElement> = () => {
+  const onBlur = useCallback<React.FocusEventHandler<HTMLInputElement>>(() => {
     const count = changeCountRef.current
     const min = minIntervalRef.current
 
@@ -62,12 +63,12 @@ export function useEntryDuration(): EntryDurationResult {
     if (count > 1 && min !== null && min < MIN_HUMAN_INTERVAL_MS) {
       setIsSuspicious(true)
     }
-  }
+  }, [])
 
-  return {
-    handlers: { onFocus, onChange, onBlur },
-    isSuspicious,
-    changeCount,
-    minKeystrokeInterval,
-  }
+  const handlers = useMemo(
+    () => ({ onFocus, onChange, onBlur }),
+    [onFocus, onChange, onBlur]
+  )
+
+  return { handlers, isSuspicious, changeCount, minKeystrokeInterval }
 }

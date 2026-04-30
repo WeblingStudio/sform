@@ -1,3 +1,5 @@
+import { joinClasses } from '../../utils/class'
+
 interface InlineErrorProps {
   // Must match the `id` of the associated input. Renders as id="${fieldId}-error",
   // which all input components already point to via aria-describedby.
@@ -17,7 +19,7 @@ export function InlineError({ fieldId, error, className }: InlineErrorProps) {
   return (
     <span
       id={errorId}
-      className={['sform-error-slot', error ? 'sform-error-slot--active' : '', className].filter(Boolean).join(' ')}
+      className={joinClasses('sform-error-slot', error && 'sform-error-slot--active', className)}
       aria-live="polite"
       aria-atomic="true"
     >

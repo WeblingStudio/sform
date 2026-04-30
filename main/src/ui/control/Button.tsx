@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react'
 import { usePreventSpamClicks } from '../../hooks/usePreventSpamClicks'
+import { joinClasses } from '../../utils/class'
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   children: React.ReactNode
@@ -37,7 +38,7 @@ export function Button({
       type={type}
       disabled={disabled || isLoading || isLocked}
       aria-busy={isLoading ? 'true' : undefined}
-      className={['sform-btn', `sform-btn--${variant}`, className].filter(Boolean).join(' ')}
+      className={joinClasses('sform-btn', `sform-btn--${variant}`, className)}
       onClick={onClickWrapper(externalOnClick)}
       {...buttonRest}
     >

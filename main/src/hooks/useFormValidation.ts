@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import type { FormErrorsConfig, FormValues } from '../types'
 
 // A single field's active error. Carries both the inline message (from callback)
@@ -10,7 +10,6 @@ export interface FieldError {
 
 export interface FormValidationResult {
   // Current error state per field. null means the field has no active error.
-  // FUTURE: synced to FormErrorsContext so all form-tree components can read it.
   errors: Record<string, FieldError | null>
   // True if any field currently has an active error.
   hasErrors: boolean
@@ -95,16 +94,13 @@ export function useFormValidation(config: FormErrorsConfig): FormValidationResul
     [config, errors]
   )
 
-  const hasErrors = Object.values(errors).some((e) => e !== null)
+  const hasErrors = useMemo(
+    () => Object.values(errors).some((e) => e !== null),
+    [errors]
+  )
 
-  return {
-    errors,
-    hasErrors,
-    validate,
-    validateAll,
-    clearError,
-    clearAll,
-    getInlineError,
-    getErrorEntries,
-  }
+  return useMemo(
+    () => ({ errors, hasErrors, validate, validateAll, clearError, clearAll, getInlineError, getErrorEntries }),
+    [errors, hasErrors, validate, validateAll, clearError, clearAll, getInlineError, getErrorEntries]
+  )
 }

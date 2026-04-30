@@ -30,7 +30,7 @@ export function usePreventSpamClicks(): PreventSpamClicksResult {
         clickCountRef.current += 1
         setClickCount(clickCountRef.current)
 
-        if (clickCountRef.current >= 1) {
+        if (clickCountRef.current === 1) {
           setIsLocked(true)
           handler?.(e)
         }

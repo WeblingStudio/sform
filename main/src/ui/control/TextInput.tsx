@@ -3,6 +3,7 @@ import { useInteractionCheck } from '../../hooks/useInteractionCheck'
 import { useEntryDuration } from '../../hooks/useEntryDuration'
 import { useFormField } from '../../hooks/useFormField'
 import { InlineError } from '../errors/InlineError'
+import { joinClasses } from '../../utils/class'
 
 interface TextInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   id: string
@@ -42,7 +43,7 @@ export function TextInput({ id, label, className, required, error, type = 'text'
   }
 
   return (
-    <div className={['sform-field', className].filter(Boolean).join(' ')}>
+    <div className={joinClasses('sform-field', className)}>
       <label htmlFor={id}>
         {label}
         {required && <span aria-hidden="true"> *</span>}

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import type React from 'react'
 
 // Generic over the element type so the same hook works for <input>, <select>,
@@ -29,29 +29,31 @@ export function useInteractionCheck<T extends HTMLElement = HTMLInputElement>():
   const [hasCompletedInteraction, setHasCompletedInteraction] = useState(false)
   const [allTrusted, setAllTrusted] = useState(true)
 
-  const onFocus: React.FocusEventHandler<T> = (e) => {
+  // Handlers close only over refs (stable) and state setters (stable) — empty dep arrays are correct.
+  const onFocus = useCallback<React.FocusEventHandler<T>>((e) => {
     hasTrustedFocus.current = e.nativeEvent.isTrusted
     hasTrustedChange.current = false
-  }
+  }, [])
 
-  const onChange: React.ChangeEventHandler<T> = (e) => {
+  const onChange = useCallback<React.ChangeEventHandler<T>>((e) => {
     const trustedEvent = e.nativeEvent.isTrusted
     hasTrustedChange.current = trustedEvent
     if (!trustedEvent) setAllTrusted(false)
-  }
+  }, [])
 
-  const onBlur: React.FocusEventHandler<T> = (e) => {
+  const onBlur = useCallback<React.FocusEventHandler<T>>((e) => {
     const trustedEvent = e.nativeEvent.isTrusted
     const sessionFullyTrusted = hasTrustedFocus.current && hasTrustedChange.current && trustedEvent
 
     // Recover trust after a fully clean session; revoke on any untrusted event
     setAllTrusted(sessionFullyTrusted)
     if (sessionFullyTrusted) setHasCompletedInteraction(true)
-  }
+  }, [])
 
-  return {
-    handlers: { onFocus, onChange, onBlur },
-    hasCompletedInteraction,
-    allTrusted,
-  }
+  const handlers = useMemo(
+    () => ({ onFocus, onChange, onBlur }),
+    [onFocus, onChange, onBlur]
+  )
+
+  return { handlers, hasCompletedInteraction, allTrusted }
 }

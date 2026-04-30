@@ -1,8 +1,9 @@
-import React, { useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import { useFormValidation } from '../../hooks/useFormValidation'
 import { FormErrorsProvider } from '../../context/FormErrorsContext'
 import type { InlineMode } from '../../context/FormErrorsContext'
 import type { FormErrorsConfig, FormValues } from '../../types'
+import { joinClasses } from '../../utils/class'
 
 interface FormProps extends React.FormHTMLAttributes<HTMLFormElement> {
   children: React.ReactNode
@@ -30,6 +31,11 @@ export function Form({
   const validation = useFormValidation(errorsConfig)
   const [hasSubmitted, setHasSubmitted] = useState(false)
 
+  const contextValue = useMemo(
+    () => ({ ...validation, inlineMode, hasSubmitted }),
+    [validation, inlineMode, hasSubmitted]
+  )
+
   const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
     // FormData is a pragmatic placeholder until useFormState is implemented.
@@ -50,9 +56,9 @@ export function Form({
   return (
     // FUTURE: <UserActionsContext.Provider> wraps here (outermost — tracks all interactions)
     // FUTURE: <FormProgressContext.Provider> wraps here
-    <FormErrorsProvider value={{ ...validation, inlineMode, hasSubmitted }}>
+    <FormErrorsProvider value={contextValue}>
       <form
-        className={['sform', className].filter(Boolean).join(' ')}
+        className={joinClasses('sform', className)}
         onSubmit={handleSubmit}
         noValidate
         {...rest}

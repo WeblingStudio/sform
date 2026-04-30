@@ -1,4 +1,5 @@
 import React from 'react'
+import { joinClasses } from '../../utils/class'
 
 interface ErrorRefLinkProps {
   // id of the field this link targets. Used as the href anchor and to locate the
@@ -34,7 +35,7 @@ export function ErrorRefLink({ fieldId, label, className, onNavigate }: ErrorRef
   return (
     <a
       href={`#${fieldId}`}
-      className={['sform-error-link', className].filter(Boolean).join(' ')}
+      className={joinClasses('sform-error-link', className)}
       onClick={handleClick}
     >
       {label}

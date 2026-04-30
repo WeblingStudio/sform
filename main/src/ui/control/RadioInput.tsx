@@ -4,6 +4,7 @@ import { useFormField } from '../../hooks/useFormField'
 import { Options } from './Options'
 import { InlineError } from '../errors/InlineError'
 import type { OptionItem } from '../../types'
+import { joinClasses } from '../../utils/class'
 
 interface RadioInputProps extends Omit<React.FieldsetHTMLAttributes<HTMLFieldSetElement>, 'onChange'> {
   id: string
@@ -50,7 +51,7 @@ export function RadioInput({ id, legend, options, className, required, value, on
   return (
     <fieldset
       id={id}
-      className={['sform-field sform-field--radio', className].filter(Boolean).join(' ')}
+      className={joinClasses('sform-field sform-field--radio', className)}
       aria-describedby={`${id}-error`}
       aria-required={required}
       onFocus={handleFocus}

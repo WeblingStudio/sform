@@ -1,5 +1,6 @@
 import { useFormErrorsContext } from '../../context/FormErrorsContext'
 import { ErrorRefLink } from './ErrorRefLink'
+import { joinClasses } from '../../utils/class'
 
 export interface FieldErrorEntry {
   fieldId: string
@@ -37,7 +38,7 @@ export function ErrorList({
     <div
       role="alert"
       aria-atomic="true"
-      className={['sform-error-list', className].filter(Boolean).join(' ')}
+      className={joinClasses('sform-error-list', className)}
     >
       <p className="sform-error-list-heading">{heading}</p>
       <ul className="sform-error-list-items">

@@ -4,6 +4,7 @@ import { useFormField } from '../../hooks/useFormField'
 import { Options } from './Options'
 import { InlineError } from '../errors/InlineError'
 import type { OptionItem } from '../../types'
+import { joinClasses } from '../../utils/class'
 
 interface SelectInputProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
   id: string
@@ -40,7 +41,7 @@ export function SelectInput({ id, label, options, className, required, placehold
   }
 
   return (
-    <div className={['sform-field', className].filter(Boolean).join(' ')}>
+    <div className={joinClasses('sform-field', className)}>
       <label htmlFor={id}>
         {label}
         {required && <span aria-hidden="true"> *</span>}

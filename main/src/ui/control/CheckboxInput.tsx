@@ -2,6 +2,7 @@ import React from 'react'
 import { useInteractionCheck } from '../../hooks/useInteractionCheck'
 import { useFormField } from '../../hooks/useFormField'
 import { InlineError } from '../errors/InlineError'
+import { joinClasses } from '../../utils/class'
 
 interface CheckboxInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   id: string
@@ -44,7 +45,7 @@ export function CheckboxInput({
   }
 
   return (
-    <div className={['sform-field sform-field--checkbox', className].filter(Boolean).join(' ')}>
+    <div className={joinClasses('sform-field sform-field--checkbox', className)}>
       <input
         type="checkbox"
         id={id}

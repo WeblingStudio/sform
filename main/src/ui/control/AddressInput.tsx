@@ -1,6 +1,7 @@
 import React from 'react'
 import { useFormField } from '../../hooks/useFormField'
 import { InlineError } from '../errors/InlineError'
+import { joinClasses } from '../../utils/class'
 
 type AddressSubField = 'street' | 'street2' | 'city' | 'state' | 'postal' | 'country'
 
@@ -27,7 +28,7 @@ export function AddressInput({ id, legend = 'Address', className, required, erro
   return (
     <fieldset
       id={id}
-      className={['sform-field sform-field--address', className].filter(Boolean).join(' ')}
+      className={joinClasses('sform-field sform-field--address', className)}
       aria-describedby={`${id}-error`}
       {...rest}
     >

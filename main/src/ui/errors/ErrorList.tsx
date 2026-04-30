@@ -1,4 +1,4 @@
-import React from 'react'
+import { useFormErrorsContext } from '../../context/FormErrorsContext'
 import { ErrorRefLink } from './ErrorRefLink'
 
 export interface FieldErrorEntry {
@@ -11,23 +11,27 @@ export interface FieldErrorEntry {
 }
 
 interface ErrorListProps {
-  // All active field errors across the form. Provided by FormErrorsContext on submit attempt.
-  // Order determines display order — pass fields in their visual top-to-bottom order.
+  // Explicit error list — use when onNavigate callbacks are needed (e.g. multi-page forms).
+  // When omitted, errors are read from FormErrorsContext after the first submit attempt.
   errors?: FieldErrorEntry[]
   className?: string
   heading?: string
 }
 
-// Shown on submit attempt only, not during active input. The parent (Form or consumer)
-// controls when this is rendered — typically gated on a `hasSubmitted` flag.
+// Shown on submit attempt only, not during active input. When placed inside a <Form>,
+// errors self-populate from context after the first submit. The consumer can also pass
+// errors explicitly to supply onNavigate callbacks for multi-page navigation.
 // role="alert" announces the list immediately when it is inserted into the DOM,
 // which is correct for a submit-attempt error summary.
 export function ErrorList({
-  errors = [],
+  errors,
   className,
   heading = 'Please correct the following errors:',
 }: ErrorListProps) {
-  if (errors.length === 0) return null
+  const ctx = useFormErrorsContext()
+  const resolvedErrors: FieldErrorEntry[] = errors ?? (ctx?.hasSubmitted ? ctx.getErrorEntries() : [])
+
+  if (resolvedErrors.length === 0) return null
 
   return (
     <div
@@ -37,7 +41,7 @@ export function ErrorList({
     >
       <p className="sform-error-list-heading">{heading}</p>
       <ul className="sform-error-list-items">
-        {errors.map(({ fieldId, label, onNavigate }) => (
+        {resolvedErrors.map(({ fieldId, label, onNavigate }) => (
           <li key={`${fieldId}:${label}`}>
             <ErrorRefLink fieldId={fieldId} label={label} onNavigate={onNavigate} />
           </li>

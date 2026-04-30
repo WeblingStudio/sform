@@ -1,4 +1,5 @@
 import React from 'react'
+import { useFormField } from '../../hooks/useFormField'
 import { InlineError } from '../errors/InlineError'
 
 type AddressSubField = 'street' | 'street2' | 'city' | 'state' | 'postal' | 'country'
@@ -8,13 +9,20 @@ interface AddressInputProps extends React.FieldsetHTMLAttributes<HTMLFieldSetEle
   legend?: string
   className?: string
   required?: boolean
-  // Keyed by sub-field name. FormErrorsContext will populate this using keys
-  // `${id}-street`, `${id}-city`, etc. — pass the full errors map and
-  // AddressInput extracts its own sub-field errors.
+  // Keyed by sub-field name. FormErrorsContext populates errors using keys
+  // `${id}-street`, `${id}-city`, etc. The prop serves as a fallback for
+  // standalone use outside a <Form>.
   errors?: Partial<Record<AddressSubField, string | null>>
 }
 
 export function AddressInput({ id, legend = 'Address', className, required, errors = {}, ...rest }: AddressInputProps) {
+  const streetField  = useFormField(`${id}-street`,  errors.street)
+  const street2Field = useFormField(`${id}-street2`, errors.street2)
+  const cityField    = useFormField(`${id}-city`,    errors.city)
+  const stateField   = useFormField(`${id}-state`,   errors.state)
+  const postalField  = useFormField(`${id}-postal`,  errors.postal)
+  const countryField = useFormField(`${id}-country`, errors.country)
+
   // `required` is not a valid <fieldset> attribute — applied to each required sub-input individually
   return (
     <fieldset
@@ -37,8 +45,9 @@ export function AddressInput({ id, legend = 'Address', className, required, erro
           required={required}
           aria-required={required}
           aria-describedby={`${id}-street-error`}
+          onBlur={(e) => streetField.triggerValidation(e.currentTarget.value)}
         />
-        <InlineError fieldId={`${id}-street`} error={errors.street} />
+        <InlineError fieldId={`${id}-street`} error={streetField.fieldError} />
       </div>
 
       <div className="sform-address-row">
@@ -48,8 +57,9 @@ export function AddressInput({ id, legend = 'Address', className, required, erro
           id={`${id}-street2`}
           autoComplete="address-line2"
           aria-describedby={`${id}-street2-error`}
+          onBlur={(e) => street2Field.triggerValidation(e.currentTarget.value)}
         />
-        <InlineError fieldId={`${id}-street2`} error={errors.street2} />
+        <InlineError fieldId={`${id}-street2`} error={street2Field.fieldError} />
       </div>
 
       <div className="sform-address-row">
@@ -61,8 +71,9 @@ export function AddressInput({ id, legend = 'Address', className, required, erro
           required={required}
           aria-required={required}
           aria-describedby={`${id}-city-error`}
+          onBlur={(e) => cityField.triggerValidation(e.currentTarget.value)}
         />
-        <InlineError fieldId={`${id}-city`} error={errors.city} />
+        <InlineError fieldId={`${id}-city`} error={cityField.fieldError} />
       </div>
 
       <div className="sform-address-row">
@@ -74,8 +85,9 @@ export function AddressInput({ id, legend = 'Address', className, required, erro
           required={required}
           aria-required={required}
           aria-describedby={`${id}-state-error`}
+          onBlur={(e) => stateField.triggerValidation(e.currentTarget.value)}
         />
-        <InlineError fieldId={`${id}-state`} error={errors.state} />
+        <InlineError fieldId={`${id}-state`} error={stateField.fieldError} />
       </div>
 
       <div className="sform-address-row">
@@ -88,8 +100,9 @@ export function AddressInput({ id, legend = 'Address', className, required, erro
           required={required}
           aria-required={required}
           aria-describedby={`${id}-postal-error`}
+          onBlur={(e) => postalField.triggerValidation(e.currentTarget.value)}
         />
-        <InlineError fieldId={`${id}-postal`} error={errors.postal} />
+        <InlineError fieldId={`${id}-postal`} error={postalField.fieldError} />
       </div>
 
       <div className="sform-address-row">
@@ -101,8 +114,9 @@ export function AddressInput({ id, legend = 'Address', className, required, erro
           required={required}
           aria-required={required}
           aria-describedby={`${id}-country-error`}
+          onBlur={(e) => countryField.triggerValidation(e.currentTarget.value)}
         />
-        <InlineError fieldId={`${id}-country`} error={errors.country} />
+        <InlineError fieldId={`${id}-country`} error={countryField.fieldError} />
       </div>
 
       {/* Group-level error for fieldset-wide validation (e.g. address not found) */}

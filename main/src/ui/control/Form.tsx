@@ -1,47 +1,64 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { useFormValidation } from '../../hooks/useFormValidation'
-import type { FormErrorsConfig } from '../../types'
+import { FormErrorsProvider } from '../../context/FormErrorsContext'
+import type { InlineMode } from '../../context/FormErrorsContext'
+import type { FormErrorsConfig, FormValues } from '../../types'
 
 interface FormProps extends React.FormHTMLAttributes<HTMLFormElement> {
   children: React.ReactNode
   className?: string
   // Validation rules per field id. Passed to useFormValidation to drive
-  // inline errors (on blur) and the error list (on submit attempt).
+  // inline errors and the error list.
   errorsConfig?: FormErrorsConfig
+  // Controls when inline errors are shown:
+  //   'blur'   immediately on field blur (default)
+  //   'submit' only after the first submit attempt
+  //   'page'   on page navigation in multi-page forms (FUTURE: FormProgressContext)
+  inlineMode?: InlineMode
   // FUTURE: formState / setFormState from useFormState passed here
   // FUTURE: csrfToken?: string consumed by useSecureSubmit
 }
 
-export function Form({ children, className, onSubmit, errorsConfig = {}, ...rest }: FormProps) {
-  // Prefixed _: intentionally unused until FormErrorsContext.Provider is implemented.
-  const _validation = useFormValidation(errorsConfig)
-
-  // FUTURE: _validation result passed to FormErrorsContext.Provider so all
-  // form-tree components can read errors and trigger field-level validation.
+export function Form({
+  children,
+  className,
+  onSubmit,
+  errorsConfig = {},
+  inlineMode = 'blur',
+  ...rest
+}: FormProps) {
+  const validation = useFormValidation(errorsConfig)
+  const [hasSubmitted, setHasSubmitted] = useState(false)
 
   const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
+    // FormData is a pragmatic placeholder until useFormState is implemented.
+    // Unchecked checkboxes are absent from FormData and validated as '' via validateAll's ?? '' fallback.
+    const formValues: FormValues = Object.fromEntries(new FormData(e.currentTarget))
+    const isClean = validation.validateAll(formValues)
+    setHasSubmitted(true)
+    if (!isClean) return
     // FUTURE: useSecureSubmit orchestrates here:
-    //   1. validation.validateAll(formValues) — suppress if any errors
+    //   1. validateAll already run above
     //   2. honeypot check via UserActionsContext
     //   3. interaction + duration checks per field
     //   4. spam click check via usePreventSpamClicks
     //   5. attach CSRF token header
-    //   6. call consumer's onSubmit only if all checks pass
     onSubmit?.(e)
   }
 
   return (
     // FUTURE: <UserActionsContext.Provider> wraps here (outermost — tracks all interactions)
     // FUTURE: <FormProgressContext.Provider> wraps here
-    // FUTURE: <FormErrorsContext.Provider value={validation}> wraps here (innermost)
-    <form
-      className={['sform', className].filter(Boolean).join(' ')}
-      onSubmit={handleSubmit}
-      noValidate
-      {...rest}
-    >
-      {children}
-    </form>
+    <FormErrorsProvider value={{ ...validation, inlineMode, hasSubmitted }}>
+      <form
+        className={['sform', className].filter(Boolean).join(' ')}
+        onSubmit={handleSubmit}
+        noValidate
+        {...rest}
+      >
+        {children}
+      </form>
+    </FormErrorsProvider>
   )
 }

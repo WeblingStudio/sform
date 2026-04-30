@@ -1,6 +1,7 @@
 import React from 'react'
 import { useInteractionCheck } from '../../hooks/useInteractionCheck'
 import { useEntryDuration } from '../../hooks/useEntryDuration'
+import { useFormField } from '../../hooks/useFormField'
 import { InlineError } from '../errors/InlineError'
 
 interface CurrencyInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
@@ -26,6 +27,7 @@ export function CurrencyInput({
 
   const interaction = useInteractionCheck()
   const duration = useEntryDuration()
+  const { fieldError, triggerValidation } = useFormField(id, error)
 
   // FUTURE: interaction.hasCompletedInteraction + interaction.allTrusted + duration.isSuspicious
   // reported to UserActionsContext on blur; read by useSecureSubmit to gate submission.
@@ -47,6 +49,7 @@ export function CurrencyInput({
   const handleBlur: React.FocusEventHandler<HTMLInputElement> = (e) => {
     interaction.handlers.onBlur(e)
     duration.handlers.onBlur(e)
+    triggerValidation(e.currentTarget.value)
     externalOnBlur?.(e)
   }
 
@@ -76,7 +79,7 @@ export function CurrencyInput({
           {...inputRest}
         />
       </div>
-      <InlineError fieldId={id} error={error} />
+      <InlineError fieldId={id} error={fieldError} />
     </div>
   )
 }

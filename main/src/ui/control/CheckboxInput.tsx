@@ -1,5 +1,6 @@
 import React from 'react'
 import { useInteractionCheck } from '../../hooks/useInteractionCheck'
+import { useFormField } from '../../hooks/useFormField'
 import { InlineError } from '../errors/InlineError'
 
 interface CheckboxInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
@@ -21,6 +22,7 @@ export function CheckboxInput({
   const { onChange: externalOnChange, onFocus: externalOnFocus, onBlur: externalOnBlur, ...inputRest } = rest
 
   const interaction = useInteractionCheck()
+  const { fieldError, triggerValidation } = useFormField(id, error)
 
   // FUTURE: interaction.hasCompletedInteraction + interaction.allTrusted reported to UserActionsContext.
 
@@ -36,6 +38,8 @@ export function CheckboxInput({
 
   const handleBlur: React.FocusEventHandler<HTMLInputElement> = (e) => {
     interaction.handlers.onBlur(e)
+    // Validation rules treat 'true' as checked and '' as unchecked.
+    triggerValidation(e.currentTarget.checked ? 'true' : '')
     externalOnBlur?.(e)
   }
 
@@ -56,7 +60,7 @@ export function CheckboxInput({
         {label}
         {required && <span aria-hidden="true"> *</span>}
       </label>
-      <InlineError fieldId={id} error={error} />
+      <InlineError fieldId={id} error={fieldError} />
     </div>
   )
 }

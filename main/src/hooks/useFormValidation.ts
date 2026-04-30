@@ -4,8 +4,8 @@ import type { FormErrorsConfig, FormValues } from '../types'
 // A single field's active error. Carries both the inline message (from callback)
 // and the list label (from ValidationEntry) so consumers don't need to re-derive either.
 export interface FieldError {
-  message: string  // returned by the callback — displayed by InlineError
-  label: string    // from ValidationEntry.label — linked by ErrorList / ErrorRefLink
+  message: string  // returned by the callback, displayed by InlineError
+  label: string    // from ValidationEntry.label, linked by ErrorList / ErrorRefLink
 }
 
 export interface FormValidationResult {
@@ -17,7 +17,7 @@ export interface FormValidationResult {
   // Validate a single field — call on blur. Accepts optional formValues so
   // cross-field rules (e.g. confirm password) have access to sibling values.
   validate: (fieldId: string, value: string, formValues?: FormValues) => FieldError | null
-  // Validate every configured field at once — call on submit attempt.
+  // Validate every configured field at once, call on submit attempt.
   // Returns true if all fields pass (safe to submit).
   validateAll: (formValues: FormValues) => boolean
   // Clear the error for a single field (e.g. when the user starts re-typing).

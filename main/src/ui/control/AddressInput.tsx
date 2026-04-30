@@ -46,6 +46,7 @@ export function AddressInput({ id, legend = 'Address', className, required, erro
           required={required}
           aria-required={required}
           aria-describedby={`${id}-street-error`}
+          onChange={(e) => streetField.setFormValue(e.currentTarget.value)}
           onBlur={(e) => streetField.triggerValidation(e.currentTarget.value)}
         />
         <InlineError fieldId={`${id}-street`} error={streetField.fieldError} />
@@ -58,6 +59,7 @@ export function AddressInput({ id, legend = 'Address', className, required, erro
           id={`${id}-street2`}
           autoComplete="address-line2"
           aria-describedby={`${id}-street2-error`}
+          onChange={(e) => street2Field.setFormValue(e.currentTarget.value)}
           onBlur={(e) => street2Field.triggerValidation(e.currentTarget.value)}
         />
         <InlineError fieldId={`${id}-street2`} error={street2Field.fieldError} />
@@ -72,6 +74,7 @@ export function AddressInput({ id, legend = 'Address', className, required, erro
           required={required}
           aria-required={required}
           aria-describedby={`${id}-city-error`}
+          onChange={(e) => cityField.setFormValue(e.currentTarget.value)}
           onBlur={(e) => cityField.triggerValidation(e.currentTarget.value)}
         />
         <InlineError fieldId={`${id}-city`} error={cityField.fieldError} />
@@ -86,6 +89,7 @@ export function AddressInput({ id, legend = 'Address', className, required, erro
           required={required}
           aria-required={required}
           aria-describedby={`${id}-state-error`}
+          onChange={(e) => stateField.setFormValue(e.currentTarget.value)}
           onBlur={(e) => stateField.triggerValidation(e.currentTarget.value)}
         />
         <InlineError fieldId={`${id}-state`} error={stateField.fieldError} />
@@ -101,6 +105,7 @@ export function AddressInput({ id, legend = 'Address', className, required, erro
           required={required}
           aria-required={required}
           aria-describedby={`${id}-postal-error`}
+          onChange={(e) => postalField.setFormValue(e.currentTarget.value)}
           onBlur={(e) => postalField.triggerValidation(e.currentTarget.value)}
         />
         <InlineError fieldId={`${id}-postal`} error={postalField.fieldError} />
@@ -115,6 +120,7 @@ export function AddressInput({ id, legend = 'Address', className, required, erro
           required={required}
           aria-required={required}
           aria-describedby={`${id}-country-error`}
+          onChange={(e) => countryField.setFormValue(e.currentTarget.value)}
           onBlur={(e) => countryField.triggerValidation(e.currentTarget.value)}
         />
         <InlineError fieldId={`${id}-country`} error={countryField.fieldError} />

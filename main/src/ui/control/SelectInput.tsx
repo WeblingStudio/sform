@@ -19,7 +19,7 @@ export function SelectInput({ id, label, options, className, required, placehold
   const { onChange: externalOnChange, onFocus: externalOnFocus, onBlur: externalOnBlur, ...selectRest } = rest
 
   const interaction = useInteractionCheck<HTMLSelectElement>()
-  const { fieldError, triggerValidation } = useFormField(id, error)
+  const { fieldError, triggerValidation, setFormValue } = useFormField(id, error)
 
   // FUTURE: interaction.hasCompletedInteraction + interaction.allTrusted reported to UserActionsContext.
   // FUTURE: onFocus also triggers options DOM exposure via useInteractionCheck state.
@@ -31,6 +31,7 @@ export function SelectInput({ id, label, options, className, required, placehold
 
   const handleChange: React.ChangeEventHandler<HTMLSelectElement> = (e) => {
     interaction.handlers.onChange(e)
+    setFormValue(e.currentTarget.value)
     externalOnChange?.(e)
   }
 

@@ -18,7 +18,7 @@ export function TextInput({ id, label, className, required, error, type = 'text'
 
   const interaction = useInteractionCheck()
   const duration = useEntryDuration()
-  const { fieldError, triggerValidation } = useFormField(id, error)
+  const { fieldError, triggerValidation, setFormValue } = useFormField(id, error)
 
   // FUTURE: interaction.hasCompletedInteraction + interaction.allTrusted + duration.isSuspicious
   // reported to UserActionsContext on blur; read by useSecureSubmit to gate submission.
@@ -32,6 +32,7 @@ export function TextInput({ id, label, className, required, error, type = 'text'
   const handleChange: React.ChangeEventHandler<HTMLInputElement> = (e) => {
     interaction.handlers.onChange(e)
     duration.handlers.onChange(e)
+    setFormValue(e.currentTarget.value)
     externalOnChange?.(e)
   }
 

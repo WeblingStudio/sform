@@ -4,6 +4,7 @@ import { useFormErrorsContext } from '../context/FormErrorsContext'
 export interface UseFormFieldResult {
   fieldError: string | null
   triggerValidation: (value: string) => void
+  setFormValue: (value: unknown) => void
 }
 
 export function useFormField(fieldId: string, propError?: string | null): UseFormFieldResult {
@@ -19,10 +20,17 @@ export function useFormField(fieldId: string, propError?: string | null): UseFor
       // 'page': same no-op here — FUTURE: FormProgressContext will call validateAll
       // for current-page fields when the user advances to the next page.
       if (ctx.inlineMode !== 'blur') return
-      ctx.validate(fieldId, value)
+      ctx.validate(fieldId, value, ctx.formValues)
     },
     [ctx, fieldId]
   )
 
-  return { fieldError, triggerValidation }
+  const setFormValue = useCallback(
+    (value: unknown) => {
+      ctx?.setFormValue(fieldId, value)
+    },
+    [ctx, fieldId]
+  )
+
+  return { fieldError, triggerValidation, setFormValue }
 }

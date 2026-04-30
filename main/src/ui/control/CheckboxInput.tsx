@@ -23,7 +23,7 @@ export function CheckboxInput({
   const { onChange: externalOnChange, onFocus: externalOnFocus, onBlur: externalOnBlur, ...inputRest } = rest
 
   const interaction = useInteractionCheck()
-  const { fieldError, triggerValidation } = useFormField(id, error)
+  const { fieldError, triggerValidation, setFormValue } = useFormField(id, error)
 
   // FUTURE: interaction.hasCompletedInteraction + interaction.allTrusted reported to UserActionsContext.
 
@@ -34,6 +34,8 @@ export function CheckboxInput({
 
   const handleChange: React.ChangeEventHandler<HTMLInputElement> = (e) => {
     interaction.handlers.onChange(e)
+    // Store as 'true'/'': consistent with validation rules and FormValues (Record<string, string>).
+    setFormValue(e.currentTarget.checked ? 'true' : '')
     externalOnChange?.(e)
   }
 

@@ -23,7 +23,7 @@ export function RadioInput({ id, legend, options, className, required, value, on
   // useInteractionCheck on the fieldset: onFocus/onBlur bubble up from the child
   // radio inputs, and onChange is wrapped below before threading into Options.
   const interaction = useInteractionCheck<HTMLFieldSetElement>()
-  const { fieldError, triggerValidation } = useFormField(id, error)
+  const { fieldError, triggerValidation, setFormValue } = useFormField(id, error)
 
   // FUTURE: interaction.hasCompletedInteraction + interaction.allTrusted reported to UserActionsContext.
 
@@ -44,6 +44,7 @@ export function RadioInput({ id, legend, options, className, required, value, on
     // Cast: interaction.handlers.onChange expects HTMLFieldSetElement but the event
     // originates from a child radio input. isTrusted check inside is element-agnostic.
     interaction.handlers.onChange(e as unknown as React.ChangeEvent<HTMLFieldSetElement>)
+    setFormValue(e.currentTarget.value)
     onChange?.(e)
   }
 

@@ -1,11 +1,17 @@
 import React, { createContext, useContext } from 'react'
 import type { FormValidationResult } from '../hooks/useFormValidation'
+import type { FormValues } from '../types'
 
 export type InlineMode = 'blur' | 'submit' | 'page'
 
 export interface FormErrorsContextValue extends FormValidationResult {
   inlineMode: InlineMode
   hasSubmitted: boolean
+  // Current field values — used to pass formValues to cross-field validation rules on blur.
+  formValues: FormValues
+  // Updates a single field value in the form state. Called automatically by input
+  // components on onChange when inside a <Form formState={...}>.
+  setFormValue: (fieldId: string, value: unknown) => void
 }
 
 const FormErrorsContext = createContext<FormErrorsContextValue | null>(null)

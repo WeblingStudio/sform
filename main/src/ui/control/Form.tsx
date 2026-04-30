@@ -2,8 +2,12 @@ import React, { useMemo, useState } from 'react'
 import { useFormValidation } from '../../hooks/useFormValidation'
 import { FormErrorsProvider } from '../../context/FormErrorsContext'
 import type { InlineMode } from '../../context/FormErrorsContext'
+import type { FormStateResult } from '../../hooks/useFormState'
 import type { FormErrorsConfig, FormValues } from '../../types'
 import { joinClasses } from '../../utils/class'
+
+const NOOP_SET_VALUE = (_fieldId: string, _value: unknown): void => {}
+const EMPTY_FORM_VALUES: FormValues = {}
 
 interface FormProps extends React.FormHTMLAttributes<HTMLFormElement> {
   children: React.ReactNode
@@ -16,7 +20,9 @@ interface FormProps extends React.FormHTMLAttributes<HTMLFormElement> {
   //   'submit' only after the first submit attempt
   //   'page'   on page navigation in multi-page forms (FUTURE: FormProgressContext)
   inlineMode?: InlineMode
-  // FUTURE: formState / setFormState from useFormState passed here
+  // Managed form state from useFormState. When provided, field values are tracked
+  // in React state and used as the source of truth for validation on submit.
+  formState?: FormStateResult
   // FUTURE: csrfToken?: string consumed by useSecureSubmit
 }
 
@@ -26,22 +32,28 @@ export function Form({
   onSubmit,
   errorsConfig = {},
   inlineMode = 'blur',
+  formState,
   ...rest
 }: FormProps) {
   const validation = useFormValidation(errorsConfig)
   const [hasSubmitted, setHasSubmitted] = useState(false)
 
+  const formValues = formState?.values ?? EMPTY_FORM_VALUES
+  const setFormValue = formState?.setValue ?? NOOP_SET_VALUE
+
   const contextValue = useMemo(
-    () => ({ ...validation, inlineMode, hasSubmitted }),
-    [validation, inlineMode, hasSubmitted]
+    () => ({ ...validation, inlineMode, hasSubmitted, formValues, setFormValue }),
+    [validation, inlineMode, hasSubmitted, formValues, setFormValue]
   )
 
   const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
-    // FormData is a pragmatic placeholder until useFormState is implemented.
+    // Use tracked state when available; fall back to FormData for uncontrolled forms.
     // Unchecked checkboxes are absent from FormData and validated as '' via validateAll's ?? '' fallback.
-    const formValues: FormValues = Object.fromEntries(new FormData(e.currentTarget))
-    const isClean = validation.validateAll(formValues)
+    const submitValues: FormValues = formState
+      ? formState.values
+      : Object.fromEntries(new FormData(e.currentTarget))
+    const isClean = validation.validateAll(submitValues)
     setHasSubmitted(true)
     if (!isClean) return
     // FUTURE: useSecureSubmit orchestrates here:

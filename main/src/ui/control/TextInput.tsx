@@ -1,4 +1,6 @@
 import React from 'react'
+import { useInteractionCheck } from '../../hooks/useInteractionCheck'
+import { useEntryDuration } from '../../hooks/useEntryDuration'
 import { InlineError } from '../errors/InlineError'
 
 interface TextInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
@@ -10,6 +12,32 @@ interface TextInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
 }
 
 export function TextInput({ id, label, className, required, error, type = 'text', ...rest }: TextInputProps) {
+  const { onChange: externalOnChange, onFocus: externalOnFocus, onBlur: externalOnBlur, ...inputRest } = rest
+
+  const interaction = useInteractionCheck()
+  const duration = useEntryDuration()
+
+  // FUTURE: interaction.hasCompletedInteraction + interaction.allTrusted + duration.isSuspicious
+  // reported to UserActionsContext on blur; read by useSecureSubmit to gate submission.
+
+  const handleFocus: React.FocusEventHandler<HTMLInputElement> = (e) => {
+    interaction.handlers.onFocus(e)
+    duration.handlers.onFocus(e)
+    externalOnFocus?.(e)
+  }
+
+  const handleChange: React.ChangeEventHandler<HTMLInputElement> = (e) => {
+    interaction.handlers.onChange(e)
+    duration.handlers.onChange(e)
+    externalOnChange?.(e)
+  }
+
+  const handleBlur: React.FocusEventHandler<HTMLInputElement> = (e) => {
+    interaction.handlers.onBlur(e)
+    duration.handlers.onBlur(e)
+    externalOnBlur?.(e)
+  }
+
   return (
     <div className={['sform-field', className].filter(Boolean).join(' ')}>
       <label htmlFor={id}>
@@ -22,8 +50,10 @@ export function TextInput({ id, label, className, required, error, type = 'text'
         required={required}
         aria-required={required}
         aria-describedby={`${id}-error`}
-        // FUTURE: onFocus, onBlur, onChange wired to useInteractionCheck + useEntryDuration
-        {...rest}
+        onFocus={handleFocus}
+        onChange={handleChange}
+        onBlur={handleBlur}
+        {...inputRest}
       />
       <InlineError fieldId={id} error={error} />
     </div>

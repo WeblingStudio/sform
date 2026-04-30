@@ -1,4 +1,6 @@
 import React from 'react'
+import { useInteractionCheck } from '../../hooks/useInteractionCheck'
+import { useEntryDuration } from '../../hooks/useEntryDuration'
 import { InlineError } from '../errors/InlineError'
 
 interface CurrencyInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
@@ -20,7 +22,33 @@ export function CurrencyInput({
   error,
   ...rest
 }: CurrencyInputProps) {
+  const { onChange: externalOnChange, onFocus: externalOnFocus, onBlur: externalOnBlur, ...inputRest } = rest
+
+  const interaction = useInteractionCheck()
+  const duration = useEntryDuration()
+
+  // FUTURE: interaction.hasCompletedInteraction + interaction.allTrusted + duration.isSuspicious
+  // reported to UserActionsContext on blur; read by useSecureSubmit to gate submission.
+
   const ariaLabel = currencyCode ? `${label} (${currencyCode})` : label
+
+  const handleFocus: React.FocusEventHandler<HTMLInputElement> = (e) => {
+    interaction.handlers.onFocus(e)
+    duration.handlers.onFocus(e)
+    externalOnFocus?.(e)
+  }
+
+  const handleChange: React.ChangeEventHandler<HTMLInputElement> = (e) => {
+    interaction.handlers.onChange(e)
+    duration.handlers.onChange(e)
+    externalOnChange?.(e)
+  }
+
+  const handleBlur: React.FocusEventHandler<HTMLInputElement> = (e) => {
+    interaction.handlers.onBlur(e)
+    duration.handlers.onBlur(e)
+    externalOnBlur?.(e)
+  }
 
   return (
     <div className={['sform-field sform-field--currency', className].filter(Boolean).join(' ')}>
@@ -42,9 +70,10 @@ export function CurrencyInput({
           aria-required={required}
           aria-label={ariaLabel}
           aria-describedby={`${id}-error`}
-          // FUTURE: onBlur wired to useFormValidation for currency format check
-          // FUTURE: onChange wired to useInteractionCheck + useEntryDuration
-          {...rest}
+          onFocus={handleFocus}
+          onChange={handleChange}
+          onBlur={handleBlur}
+          {...inputRest}
         />
       </div>
       <InlineError fieldId={id} error={error} />

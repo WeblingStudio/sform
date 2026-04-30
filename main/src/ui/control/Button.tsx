@@ -1,4 +1,5 @@
-import React from 'react'
+import React, { useEffect } from 'react'
+import { usePreventSpamClicks } from '../../hooks/usePreventSpamClicks'
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   children: React.ReactNode
@@ -7,16 +8,38 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   isLoading?: boolean
 }
 
-export function Button({ children, className, variant = 'primary', isLoading, type = 'button', disabled, ...rest }: ButtonProps) {
+export function Button({
+  children,
+  className,
+  variant = 'primary',
+  isLoading,
+  type = 'button',
+  disabled,
+  ...rest
+}: ButtonProps) {
+  const { onClick: externalOnClick, ...buttonRest } = rest
+
+  const { isLocked, onClickWrapper, reset } = usePreventSpamClicks()
+
+  // FUTURE: clickCount reported to UserActionsContext audit log.
+
+  useEffect(() => {
+    if (isLocked && !isLoading) {
+      // Re-enable button when loading state is removed. This covers the common case where
+      // the parent component manages loading state and allows retry after an async action.
+      // FUTURE: more robust reset via FormErrorsContext when validation errors are present on submit.
+      reset() // Call reset to re-enable the button and clear click count.
+    }
+  }, [isLocked, isLoading])
+
   return (
     <button
       type={type}
-      disabled={disabled || isLoading}
+      disabled={disabled || isLoading || isLocked}
       aria-busy={isLoading ? 'true' : undefined}
       className={['sform-btn', `sform-btn--${variant}`, className].filter(Boolean).join(' ')}
-      // FUTURE: onClick will be wrapped by usePreventSpamClicks to disable after first
-      // click and detect spam attempts before the handler fires
-      {...rest}
+      onClick={onClickWrapper(externalOnClick)}
+      {...buttonRest}
     >
       {isLoading ? (
         <>

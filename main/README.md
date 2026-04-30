@@ -134,13 +134,13 @@ import type { FormErrorsConfig } from @webling/sform
 
 const ERROR_LIST = {
     firstname: [
-        { label: "exceeds max length (50)", callback: (val) => val.length > 50 }
+        { label: "exceeds max length (50)", validate: (val) => val.length > 50 }
     ],
     lastname: [
-        { label: "exceeds max length (50)", callback: (val) => val.length > 50 }
+        { label: "exceeds max length (50)", validate: (val) => val.length > 50 }
     ],
     email: [
-        { label: "has invalid pattern", callback: (val) => (EMAIL_REGEX as RegExp).test(val) }
+        { label: "has invalid pattern", validate: (val) => (EMAIL_REGEX as RegExp).test(val) }
     ]
 } satisfies FormErrorsConfig
 

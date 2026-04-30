@@ -41,7 +41,7 @@ src/
 | `FormValues` | `Record<string, string>` | Current form state passed to validation callbacks |
 | `OptionItem` | `{ label, value, disabled? }` | Option data for SelectInput / RadioInput |
 | `ValidationFn` | `(value, formValues) => string \| null` | Returns error string or null |
-| `ValidationEntry` | `{ label: string, callback: ValidationFn }` | One rule; `label` for ErrorList, `callback` return for InlineError |
+| `ValidationEntry` | `{ label: string, validate: ValidationFn }` | One rule; `label` for ErrorList, `validate` return for InlineError |
 | `FormErrorsConfig` | `Record<fieldId, ValidationEntry[]>` | All rules for all fields; passed to `<Form errorsConfig>` |
 
 ### Context layer
@@ -89,7 +89,7 @@ First click fires handler and locks. Additional clicks are counted silently.
 ```
 
 #### `useFormValidation(config: FormErrorsConfig)` — `Form` only
-Runs `ValidationEntry.callback(value, formValues)` per rule; stops at first failure per field.
+Runs `ValidationEntry.validate(value, formValues)` per rule; stops at first failure per field.
 ```ts
 {
   errors: Record<fieldId, FieldError | null>

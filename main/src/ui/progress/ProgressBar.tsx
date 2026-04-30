@@ -1,4 +1,3 @@
-import React from 'react'
 import { useFormProgressContext } from '../../context/FormProgressContext'
 import { joinClasses } from '../../utils/class'
 

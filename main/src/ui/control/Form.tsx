@@ -6,7 +6,7 @@ import { UserActionsProvider, useUserActionsContext } from '../../context/UserAc
 import { FormProgressProvider } from '../../context/FormProgressContext'
 import type { InlineMode } from '../../context/FormErrorsContext'
 import type { FormStateResult } from '../../hooks/useFormState'
-import type { FormErrorsConfig, FormValues, PageConfig } from '../../types'
+import type { FormErrorsConfig, FormValues } from '../../types'
 import { joinClasses } from '../../utils/class'
 
 export interface FormSubmitSecurity {
@@ -32,7 +32,6 @@ interface FormProps extends Omit<React.FormHTMLAttributes<HTMLFormElement>, 'onS
   // in React state and used as the source of truth for validation on submit.
   formState?: FormStateResult
   csrfToken?: string
-  pages?: PageConfig[]
   onSubmit?: (e: React.SubmitEvent<HTMLFormElement>, security: FormSubmitSecurity) => void
 }
 
@@ -40,7 +39,7 @@ interface FormProps extends Omit<React.FormHTMLAttributes<HTMLFormElement>, 'onS
 export function Form(props: FormProps) {
   return (
     <UserActionsProvider>
-      <FormProgressProvider pages={props.pages ?? []}>
+      <FormProgressProvider>
         <FormCore {...props} />
       </FormProgressProvider>
     </UserActionsProvider>
@@ -56,7 +55,6 @@ function FormCore({
   inlineMode = 'blur',
   formState,
   csrfToken,
-  pages: _pages,
   ...rest
 }: FormProps) {
   const validation = useFormValidation(errorsConfig)

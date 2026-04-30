@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useMemo, useRef, useStat
 import type { PageConfig } from '../types'
 
 export interface FormProgressContextValue {
-  pages: PageConfig[]
+  pages: readonly PageConfig[]
   currentPageIndex: number
   furthestPageIndex: number
   totalPageCount: number
@@ -13,16 +13,18 @@ export interface FormProgressContextValue {
   goToPage: (index: number) => void
   nextPage: () => void
   prevPage: () => void
+  registerPage: (config: PageConfig) => void
+  unregisterPage: (id: string) => void
 }
 
 const FormProgressContext = createContext<FormProgressContextValue | null>(null)
 
 interface FormProgressProviderProps {
-  pages: PageConfig[]
   children: React.ReactNode
 }
 
-export function FormProgressProvider({ pages, children }: FormProgressProviderProps) {
+export function FormProgressProvider({ children }: FormProgressProviderProps) {
+  const [pages, setPages] = useState<PageConfig[]>([])
   const [currentPageIndex, setCurrentPageIndex] = useState(0)
   const [furthestPageIndex, setFurthestPageIndex] = useState(0)
 
@@ -30,6 +32,17 @@ export function FormProgressProvider({ pages, children }: FormProgressProviderPr
   const furthestPageIndexRef = useRef(0)
 
   const totalPageCount = pages.length
+
+  const registerPage = useCallback((config: PageConfig) => {
+    setPages((prev) => {
+      if (prev.some((p) => p.id === config.id)) return prev
+      return [...prev, config]
+    })
+  }, [])
+
+  const unregisterPage = useCallback((id: string) => {
+    setPages((prev) => prev.filter((p) => p.id !== id))
+  }, [])
 
   const goToPage = useCallback(
     (index: number) => {
@@ -68,8 +81,10 @@ export function FormProgressProvider({ pages, children }: FormProgressProviderPr
       goToPage,
       nextPage,
       prevPage,
+      registerPage,
+      unregisterPage,
     }),
-    [pages, currentPageIndex, furthestPageIndex, totalPageCount, goToPage, nextPage, prevPage]
+    [pages, currentPageIndex, furthestPageIndex, totalPageCount, goToPage, nextPage, prevPage, registerPage, unregisterPage]
   )
 
   return <FormProgressContext.Provider value={value}>{children}</FormProgressContext.Provider>

@@ -60,6 +60,7 @@ export function UserActionsProvider({ children }: UserActionsProviderProps) {
       if (!existing && Object.keys(fieldEntriesRef.current).length >= MAX_ENTRIES) {
         for (const key of Object.keys(fieldEntriesRef.current)) {
           const e = fieldEntriesRef.current[key]
+          if (!e) continue
           if (!e.isSuspiciousEver && !e.everUntrusted) {
             const { [key]: _dropped, ...rest } = fieldEntriesRef.current
             fieldEntriesRef.current = rest

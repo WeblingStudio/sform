@@ -2,9 +2,18 @@
   "name": "@webling/sform",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
+  "type": "module",
+  "main": "dist/index.cjs",
+  "module": "dist/index.mjs",
+  "exports": {
+    ".": {
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    }
+  },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "tsc --noEmit",
+    "build": "rollup -c"
   },
   "keywords": [],
   "author": "",
@@ -16,7 +25,9 @@
   },
   "devDependencies": {
     "@babel/preset-react": "^7.28.5",
+    "@babel/preset-typescript": "^7.28.5",
     "@rollup/plugin-babel": "^7.0.0",
+    "@rollup/plugin-node-resolve": "^16.0.3",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "rollup": "^4.60.2",

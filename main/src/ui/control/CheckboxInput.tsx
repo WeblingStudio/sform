@@ -1,4 +1,5 @@
 import React from 'react'
+import { useInteractionCheck } from '../../hooks/useInteractionCheck'
 import { InlineError } from '../errors/InlineError'
 
 interface CheckboxInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
@@ -9,7 +10,35 @@ interface CheckboxInputProps extends React.InputHTMLAttributes<HTMLInputElement>
   error?: string | null
 }
 
-export function CheckboxInput({ id, label, className, required, error, ...rest }: CheckboxInputProps) {
+export function CheckboxInput({
+  id,
+  label,
+  className,
+  required,
+  error,
+  ...rest
+}: CheckboxInputProps) {
+  const { onChange: externalOnChange, onFocus: externalOnFocus, onBlur: externalOnBlur, ...inputRest } = rest
+
+  const interaction = useInteractionCheck()
+
+  // FUTURE: interaction.hasCompletedInteraction + interaction.allTrusted reported to UserActionsContext.
+
+  const handleFocus: React.FocusEventHandler<HTMLInputElement> = (e) => {
+    interaction.handlers.onFocus(e)
+    externalOnFocus?.(e)
+  }
+
+  const handleChange: React.ChangeEventHandler<HTMLInputElement> = (e) => {
+    interaction.handlers.onChange(e)
+    externalOnChange?.(e)
+  }
+
+  const handleBlur: React.FocusEventHandler<HTMLInputElement> = (e) => {
+    interaction.handlers.onBlur(e)
+    externalOnBlur?.(e)
+  }
+
   return (
     <div className={['sform-field sform-field--checkbox', className].filter(Boolean).join(' ')}>
       <input
@@ -18,8 +47,10 @@ export function CheckboxInput({ id, label, className, required, error, ...rest }
         required={required}
         aria-required={required}
         aria-describedby={`${id}-error`}
-        // FUTURE: onChange wired to useInteractionCheck
-        {...rest}
+        onFocus={handleFocus}
+        onChange={handleChange}
+        onBlur={handleBlur}
+        {...inputRest}
       />
       <label htmlFor={id}>
         {label}

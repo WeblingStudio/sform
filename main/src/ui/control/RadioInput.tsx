@@ -1,9 +1,10 @@
 import React from 'react'
+import { useInteractionCheck } from '../../hooks/useInteractionCheck'
 import { Options } from './Options'
 import { InlineError } from '../errors/InlineError'
 import type { OptionItem } from '../../types'
 
-interface RadioInputProps extends React.FieldsetHTMLAttributes<HTMLFieldSetElement> {
+interface RadioInputProps extends Omit<React.FieldsetHTMLAttributes<HTMLFieldSetElement>, 'onChange'> {
   id: string
   legend: string
   options: OptionItem[]
@@ -15,6 +16,31 @@ interface RadioInputProps extends React.FieldsetHTMLAttributes<HTMLFieldSetEleme
 }
 
 export function RadioInput({ id, legend, options, className, required, value, onChange, error, ...rest }: RadioInputProps) {
+  const { onFocus: externalOnFocus, onBlur: externalOnBlur, ...fieldsetRest } = rest
+
+  // useInteractionCheck on the fieldset: onFocus/onBlur bubble up from the child
+  // radio inputs, and onChange is wrapped below before threading into Options.
+  const interaction = useInteractionCheck<HTMLFieldSetElement>()
+
+  // FUTURE: interaction.hasCompletedInteraction + interaction.allTrusted reported to UserActionsContext.
+
+  const handleFocus: React.FocusEventHandler<HTMLFieldSetElement> = (e) => {
+    interaction.handlers.onFocus(e)
+    externalOnFocus?.(e)
+  }
+
+  const handleBlur: React.FocusEventHandler<HTMLFieldSetElement> = (e) => {
+    interaction.handlers.onBlur(e)
+    externalOnBlur?.(e)
+  }
+
+  const handleChange: React.ChangeEventHandler<HTMLInputElement> = (e) => {
+    // Cast: interaction.handlers.onChange expects HTMLFieldSetElement but the event
+    // originates from a child radio input. isTrusted check inside is element-agnostic.
+    interaction.handlers.onChange(e as unknown as React.ChangeEvent<HTMLFieldSetElement>)
+    onChange?.(e)
+  }
+
   // `required` is not a valid <fieldset> attribute — applied to inner inputs via Options
   return (
     <fieldset
@@ -22,7 +48,9 @@ export function RadioInput({ id, legend, options, className, required, value, on
       className={['sform-field sform-field--radio', className].filter(Boolean).join(' ')}
       aria-describedby={`${id}-error`}
       aria-required={required}
-      {...rest}
+      onFocus={handleFocus}
+      onBlur={handleBlur}
+      {...fieldsetRest}
     >
       <legend>
         {legend}
@@ -40,7 +68,7 @@ export function RadioInput({ id, legend, options, className, required, value, on
         name={id}
         radioGroupId={id}
         radioValue={value}
-        onChange={onChange}
+        onChange={handleChange}
       />
       <InlineError fieldId={id} error={error} />
     </fieldset>

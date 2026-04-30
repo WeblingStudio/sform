@@ -1,4 +1,5 @@
 import React from 'react'
+import { useInteractionCheck } from '../../hooks/useInteractionCheck'
 import { Options } from './Options'
 import { InlineError } from '../errors/InlineError'
 import type { OptionItem } from '../../types'
@@ -13,6 +14,28 @@ interface SelectInputProps extends React.SelectHTMLAttributes<HTMLSelectElement>
 }
 
 export function SelectInput({ id, label, options, className, required, placeholder, error, ...rest }: SelectInputProps) {
+  const { onChange: externalOnChange, onFocus: externalOnFocus, onBlur: externalOnBlur, ...selectRest } = rest
+
+  const interaction = useInteractionCheck<HTMLSelectElement>()
+
+  // FUTURE: interaction.hasCompletedInteraction + interaction.allTrusted reported to UserActionsContext.
+  // FUTURE: onFocus also triggers options DOM exposure via useInteractionCheck state.
+
+  const handleFocus: React.FocusEventHandler<HTMLSelectElement> = (e) => {
+    interaction.handlers.onFocus(e)
+    externalOnFocus?.(e)
+  }
+
+  const handleChange: React.ChangeEventHandler<HTMLSelectElement> = (e) => {
+    interaction.handlers.onChange(e)
+    externalOnChange?.(e)
+  }
+
+  const handleBlur: React.FocusEventHandler<HTMLSelectElement> = (e) => {
+    interaction.handlers.onBlur(e)
+    externalOnBlur?.(e)
+  }
+
   return (
     <div className={['sform-field', className].filter(Boolean).join(' ')}>
       <label htmlFor={id}>
@@ -31,8 +54,10 @@ export function SelectInput({ id, label, options, className, required, placehold
         aria-required={required}
         aria-describedby={`${id}-error`}
         defaultValue={placeholder ? '' : undefined}
-        // FUTURE: onFocus triggers options DOM exposure via useInteractionCheck
-        {...rest}
+        onFocus={handleFocus}
+        onChange={handleChange}
+        onBlur={handleBlur}
+        {...selectRest}
       >
         {placeholder && (
           <option value="" disabled>

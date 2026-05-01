@@ -7,7 +7,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```bash
 pnpm install          # install dependencies
 pnpm build            # bundle with Rollup (rollup -c)
-pnpm test             # run tests (framework TBD)
+pnpm test             # run Vitest (all tests, single pass)
+pnpm test:watch       # Vitest in watch mode
+pnpm test:coverage    # coverage report (v8)
+pnpm typecheck        # tsc --noEmit (type-only, no test run)
 ```
 
 Package manager is **pnpm**. Bundler is **Rollup** with TypeScript. React 19 is a peer dependency — do not bundle it.
@@ -382,3 +385,68 @@ white-space: nowrap; border: 0;
 - DOM IDs are not tied to option values — no value leakage through IDs.
 - `label[for]` and `input[id]` always match within a render.
 - If options reorder, React reconciles by key (real value), then reassigns index-based IDs — acceptable for static option lists.
+
+---
+
+## Testing
+
+### Framework and config
+
+**Vitest** + **React Testing Library** + **jsdom**. Config lives in `vitest.config.ts` at the repo root.
+
+- `test/setup.ts` — imports `@testing-library/jest-dom` matchers and stubs `requestAnimationFrame` synchronously (jsdom does not implement it; the stub lets `ErrorRefLink` tests run without `waitFor`).
+- `test/helpers/events.ts` — `makeFocusEvent`, `makeBlurEvent`, `makeChangeEvent` factories with controllable `isTrusted`. **Uses plain object mocks** (`{ nativeEvent: { isTrusted } }`) — not real `FocusEvent`/`Event` instances, because jsdom marks `isTrusted` as non-configurable so `Object.defineProperty` fails on real events.
+- `test/helpers/renderWithProviders.tsx` — `renderWithForm` (wraps in `<Form>`) and `renderWithUserActions` (wraps in `<UserActionsProvider>` and captures context value into a ref for post-event assertions). Never mock own context modules — use real providers.
+
+### Test file locations
+
+Co-located with source:
+```
+src/utils/class.test.ts
+src/utils/validation.test.ts
+src/hooks/useFormState.test.ts
+src/hooks/useFormValidation.test.ts
+src/hooks/useInteractionCheck.test.ts
+src/hooks/useEntryDuration.test.ts
+src/hooks/useEncryptedOptions.test.ts
+src/hooks/useFormField.test.ts
+src/hooks/usePreventSpamClicks.test.ts
+src/hooks/useSecureSubmit.test.ts
+```
+
+### Mocking patterns
+
+| What | How |
+|------|-----|
+| `crypto.randomUUID` | `vi.spyOn(crypto, 'randomUUID').mockImplementation(...)` in `beforeEach`; always `vi.restoreAllMocks()` in `afterEach` |
+| `Date.now` / timers | `vi.useFakeTimers()` + `vi.setSystemTime()` + `vi.advanceTimersByTime()` |
+| `isTrusted` on events | Plain object mock: `{ nativeEvent: { isTrusted } }` — **never** `Object.defineProperty` on a real Event instance |
+| `requestAnimationFrame` | Synchronous stub in `test/setup.ts` — global, no per-test setup needed |
+| Context values | **Never mock** — wrap in real providers. Use `FormErrorsProvider` with a `vi.fn()`-populated value object for hook-level tests; use `renderWithForm` / `renderWithUserActions` for component tests |
+
+### Sharing context between hook calls in the same provider
+
+When a test needs to call two hooks that must share one provider instance (e.g. `useUserActionsContext` + `useSecureSubmit`), combine them in a single `renderHook` callback:
+
+```ts
+function useCombo(config: FormErrorsConfig) {
+  return {
+    ctx: useUserActionsContext(),
+    secure: useSecureSubmit({ errorsConfig: config }),
+  }
+}
+const { result } = renderHook(() => useCombo(config), { wrapper: makeWrapper() })
+```
+
+Do **not** use two separate `renderHook` calls with two separate `makeWrapper()` instances — they create two independent provider trees and context changes in one are invisible to the other.
+
+### Avoiding trivially-passing tests
+
+Before committing a test, verify it would **fail** if the implementation were broken in the way it is testing.
+
+Key failure modes to check:
+
+1. **No `expect()` call** — "should not throw" tests must use `expect(() => { ... }).not.toThrow()`, not just bare `act(...)`.
+2. **Null-coalescing fallback** — for precedence tests (e.g. context error over propError), also include the inverse: context present but returning `null` + propError present → result must still be `null`. Without that case, a broken `ctx.getInlineError(id) ?? propError` passes.
+3. **Tautological type assertions** — `expect(typeof x).toBe('boolean')` is always true in TypeScript; use concrete value assertions (`expect(x).toBe(true)`) instead.
+4. **Spy not called vs. never wired** — if testing that a function is _not_ called, confirm the spy is actually attached to something the code under test could reach; an unwired spy never fires regardless of implementation.

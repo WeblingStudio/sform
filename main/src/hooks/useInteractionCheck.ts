@@ -10,6 +10,9 @@ export interface InteractionCheckResult<T extends HTMLElement = HTMLInputElement
     onChange: React.ChangeEventHandler<T>
     onBlur: React.FocusEventHandler<T>
   }
+  // True on the first trusted onFocus — used to gate options out of the DOM until
+  // a real user interaction, preventing programmatic scraping. Monotonic: never unset.
+  hasReceivedFocus: boolean
   // True once the field has received a genuine focus → change → blur sequence.
   // Only set, never unset. A field confirmed as human-touched stays confirmed.
   // FUTURE: reported to UserActionsContext; read by useSecureSubmit to gate submission.
@@ -25,14 +28,23 @@ export function useInteractionCheck<T extends HTMLElement = HTMLInputElement>():
   // Refs track the current focus session; state persists across sessions.
   const hasTrustedFocus = useRef(false)
   const hasTrustedChange = useRef(false)
+  // Ref guard prevents repeated setHasReceivedFocus calls on every focus, keeping
+  // the onFocus useCallback dep array empty (closes only over refs and state setters).
+  const hasReceivedFocusRef = useRef(false)
 
+  const [hasReceivedFocus, setHasReceivedFocus] = useState(false)
   const [hasCompletedInteraction, setHasCompletedInteraction] = useState(false)
   const [allTrusted, setAllTrusted] = useState(true)
 
-  // Handlers close only over refs (stable) and state setters (stable) — empty dep arrays are correct.
+  // Handlers close only over refs (stable) and state setters (stable)
+  // Empty dep arrays are correct 
   const onFocus = useCallback<React.FocusEventHandler<T>>((e) => {
     hasTrustedFocus.current = e.nativeEvent.isTrusted
     hasTrustedChange.current = false
+    if (e.nativeEvent.isTrusted && !hasReceivedFocusRef.current) {
+      hasReceivedFocusRef.current = true
+      setHasReceivedFocus(true)
+    }
   }, [])
 
   const onChange = useCallback<React.ChangeEventHandler<T>>((e) => {
@@ -55,5 +67,5 @@ export function useInteractionCheck<T extends HTMLElement = HTMLInputElement>():
     [onFocus, onChange, onBlur]
   )
 
-  return { handlers, hasCompletedInteraction, allTrusted }
+  return { handlers, hasReceivedFocus, hasCompletedInteraction, allTrusted }
 }

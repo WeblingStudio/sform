@@ -68,10 +68,8 @@ export function RadioInput({ id, legend, options, className, required, value, on
         {required && <span aria-hidden="true"> *</span>}
       </legend>
       {/*
-       * FUTURE SECURITY: Options are withheld from the DOM on mount. They will
-       * be injected only on a user-triggered interaction via useInteractionCheck.
-       * At that point each option value will be encrypted; the real value is
-       * recovered only via user-triggered onChange through useSecureSubmit.
+       * FUTURE SECURITY: option values will be encrypted at render time and replaced
+       * with opaque tokens, recovered only via user-triggered onChange through useSecureSubmit.
        */}
       <Options
         mode="radio"

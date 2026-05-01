@@ -12,11 +12,10 @@ interface OptionsProps {
 }
 
 /*
- * FUTURE SECURITY: Option values will be encrypted at render time and replaced
- * with opaque tokens. The real value will only be recovered via a user-triggered
- * onChange event through useSecureSubmit. Options will also be withheld from the
- * DOM entirely until a user-triggered interaction (onFocus/onClick) fires on the
- * parent control — preventing programmatic scraping.
+ * SelectInput withholds this component from the DOM until hasReceivedFocus is true,
+ * preventing programmatic scraping of option values before user interaction.
+ * FUTURE SECURITY: option values will also be encrypted at render time and replaced
+ * with opaque tokens, recovered only via user-triggered onChange through useSecureSubmit.
  *
  * Internal helper — not exported from the library's public surface.
  */

@@ -159,6 +159,10 @@ function CheckboxGroup({
         {legend}
         {required && <span aria-hidden="true"> *</span>}
       </legend>
+      {/*
+       * FUTURE SECURITY: option values will be encrypted at render time and replaced
+       * with opaque tokens, recovered only via user-triggered onChange through useSecureSubmit.
+       */}
       {options.map((opt) => {
         const optionId = `${id}-${opt.value}`
         return (

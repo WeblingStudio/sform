@@ -53,9 +53,7 @@ export function SelectInput({ id, label, options, className, required, placehold
         {required && <span aria-hidden="true"> *</span>}
       </label>
       {/*
-       * FUTURE SECURITY: Options are withheld from the DOM on mount. They will
-       * be injected only on a user-triggered onFocus/onClick via useInteractionCheck.
-       * At that point each option value will be encrypted; the real value is
+       * FUTURE SECURITY: Each option value will be encrypted; the real value is
        * recovered only via user-triggered onChange through useSecureSubmit.
        */}
       <select
@@ -69,12 +67,16 @@ export function SelectInput({ id, label, options, className, required, placehold
         onBlur={handleBlur}
         {...selectRest}
       >
-        {placeholder && (
-          <option value="" disabled>
-            {placeholder}
-          </option>
+        {interaction.hasReceivedFocus && (
+          <>
+            {placeholder && (
+              <option value="" disabled>
+                {placeholder}
+              </option>
+            )}
+            <Options mode="select" options={options} />
+          </>
         )}
-        <Options mode="select" options={options} />
       </select>
       <InlineError fieldId={id} error={fieldError} />
     </div>

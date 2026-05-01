@@ -2,7 +2,7 @@ export interface FormValues {
   [key: string]: unknown
 }
 
-export interface OptionItem {
+export interface OptionItem extends React.HTMLAttributes<HTMLOptionElement> {
   label: string
   value: string
   disabled?: boolean

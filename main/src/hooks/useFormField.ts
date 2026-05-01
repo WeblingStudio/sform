@@ -3,7 +3,7 @@ import { useFormErrorsContext } from '../context/FormErrorsContext'
 
 export interface UseFormFieldResult {
   fieldError: string | null
-  triggerValidation: (value: string) => void
+  triggerValidation: (value: unknown) => void
   setFormValue: (value: unknown) => void
 }
 
@@ -14,7 +14,7 @@ export function useFormField(fieldId: string, propError?: string | null): UseFor
   const fieldError = ctx !== null ? ctx.getInlineError(fieldId) : (propError ?? null)
 
   const triggerValidation = useCallback(
-    (value: string) => {
+    (value: unknown) => {
       if (ctx === null) return
       // 'submit': validation runs on validateAll() during form submit only.
       // 'page': same no-op here — FUTURE: FormProgressContext will call validateAll

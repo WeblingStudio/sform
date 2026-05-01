@@ -15,7 +15,7 @@ export interface FormValidationResult {
   hasErrors: boolean
   // Validate a single field — call on blur. Accepts optional formValues so
   // cross-field rules (e.g. confirm password) have access to sibling values.
-  validate: (fieldId: string, value: string, formValues?: FormValues) => FieldError | null
+  validate: (fieldId: string, value: unknown, formValues?: FormValues) => FieldError | null
   // Validate every configured field at once, call on submit attempt.
   // Returns true if all fields pass (safe to submit).
   validateAll: (formValues: FormValues) => boolean

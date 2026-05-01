@@ -1,5 +1,6 @@
-import React from 'react'
+import React, { useRef } from 'react'
 import { useInteractionCheck } from '../../hooks/useInteractionCheck'
+import { useEncryptedOptions } from '../../hooks/useEncryptedOptions'
 import { useFormField } from '../../hooks/useFormField'
 import { useUserActionsContext } from '../../context/UserActionsContext'
 import { Options } from './Options'
@@ -13,6 +14,8 @@ interface RadioInputProps extends Omit<React.FieldsetHTMLAttributes<HTMLFieldSet
   options: OptionItem[]
   className?: string
   required?: boolean
+  // Accepts real option values — tokens are managed internally. Controlled
+  // consumers can store the value from onChange without knowing about tokens.
   value?: string
   onChange?: React.ChangeEventHandler<HTMLInputElement>
   error?: string | null
@@ -24,8 +27,13 @@ export function RadioInput({ id, legend, options, className, required, value, on
   // useInteractionCheck on the fieldset: onFocus/onBlur bubble up from the child
   // radio inputs, and onChange is wrapped below before threading into Options.
   const interaction = useInteractionCheck<HTMLFieldSetElement>()
+  const { encryptedOptions, decryptTrusted, encryptToToken } = useEncryptedOptions(options)
   const { fieldError, triggerValidation, setFormValue } = useFormField(id, error)
   const userActionsCtx = useUserActionsContext()
+
+  // Tracks the last real value from a trusted selection — used for blur-time
+  // validation so the validator never sees a DOM token.
+  const lastRealValueRef = useRef<string>('')
 
   const handleFocus: React.FocusEventHandler<HTMLFieldSetElement> = (e) => {
     interaction.handlers.onFocus(e)
@@ -34,9 +42,7 @@ export function RadioInput({ id, legend, options, className, required, value, on
 
   const handleBlur: React.FocusEventHandler<HTMLFieldSetElement> = (e) => {
     interaction.handlers.onBlur(e)
-    // Fieldset has no .value — use the controlled value prop. '' when nothing selected
-    // triggers required validation rules.
-    triggerValidation(value ?? '')
+    triggerValidation(lastRealValueRef.current)
     userActionsCtx?.reportFieldActivity(id, {
       hasCompletedInteraction: interaction.hasCompletedInteraction,
       allTrusted: interaction.allTrusted,
@@ -48,9 +54,18 @@ export function RadioInput({ id, legend, options, className, required, value, on
     // Cast: interaction.handlers.onChange expects HTMLFieldSetElement but the event
     // originates from a child radio input. isTrusted check inside is element-agnostic.
     interaction.handlers.onChange(e as unknown as React.ChangeEvent<HTMLFieldSetElement>)
-    setFormValue(e.currentTarget.value)
-    onChange?.(e)
+    const realValue = decryptTrusted(e.currentTarget.value, e.nativeEvent.isTrusted)
+    if (realValue !== null) {
+      lastRealValueRef.current = realValue
+      setFormValue(realValue)
+      onChange?.(e)
+    }
   }
+
+  // `value` may be a real option value (typical) or a token (if consumer stored
+  // the raw onChange event value). encryptToToken handles the real-value case;
+  // the ?? fallback passes tokens through as-is so controlled mode works either way.
+  const radioValue = value !== undefined ? (encryptToToken(value) ?? value) : undefined
 
   // `required` is not a valid <fieldset> attribute — applied to inner inputs via Options
   return (
@@ -67,16 +82,12 @@ export function RadioInput({ id, legend, options, className, required, value, on
         {legend}
         {required && <span aria-hidden="true"> *</span>}
       </legend>
-      {/*
-       * FUTURE SECURITY: option values will be encrypted at render time and replaced
-       * with opaque tokens, recovered only via user-triggered onChange through useSecureSubmit.
-       */}
       <Options
         mode="radio"
-        options={options}
+        options={encryptedOptions}
         name={id}
         radioGroupId={id}
-        radioValue={value}
+        radioValue={radioValue}
         onChange={handleChange}
       />
       <InlineError fieldId={id} error={fieldError} />

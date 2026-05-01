@@ -12,10 +12,10 @@ interface OptionsProps {
 }
 
 /*
- * SelectInput withholds this component from the DOM until hasReceivedFocus is true,
- * preventing programmatic scraping of option values before user interaction.
- * FUTURE SECURITY: option values will also be encrypted at render time and replaced
- * with opaque tokens, recovered only via user-triggered onChange through useSecureSubmit.
+ * Callers pass encryptedOptions (from useEncryptedOptions) so every `.value`
+ * attribute in the DOM is a session-unique UUID token, not the real option value.
+ * SelectInput additionally withholds this component from the DOM entirely until
+ * hasReceivedFocus is true, preventing cold HTML scraping of the option list.
  *
  * Internal helper — not exported from the library's public surface.
  */

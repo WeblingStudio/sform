@@ -1,5 +1,6 @@
 import React, { useRef } from 'react'
 import { useInteractionCheck } from '../../hooks/useInteractionCheck'
+import { useEncryptedOptions } from '../../hooks/useEncryptedOptions'
 import { useFormField } from '../../hooks/useFormField'
 import { useUserActionsContext } from '../../context/UserActionsContext'
 import { InlineError } from '../errors/InlineError'
@@ -22,19 +23,13 @@ interface CheckboxGroupProps extends Omit<React.FieldsetHTMLAttributes<HTMLField
   id: string
   legend: string
   options: OptionItem[]
-  // Controlled selected values. Omit for uncontrolled (native HTML checkbox state).
+  // Accepts real option values — tokens are managed internally.
   values?: string[]
   onChange?: (selected: string[]) => void
   label?: never
   className?: string
   required?: boolean
   error?: string | null
-}
-
-function getCheckedValues(fieldset: HTMLFieldSetElement): string[] {
-  return Array.from(
-    fieldset.querySelectorAll<HTMLInputElement>('input[type="checkbox"]:checked')
-  ).map((el) => el.value)
 }
 
 function CheckboxSingle({
@@ -108,13 +103,15 @@ function CheckboxGroup({
 }: CheckboxGroupProps) {
   const { onFocus: externalOnFocus, onBlur: externalOnBlur, onChange: externalOnChange, ...fieldsetRest } = rest
 
-  // Ref used to scope getCheckedValues to this fieldset, avoiding ambiguity with nested fieldsets.
-  const fieldsetRef = useRef<HTMLFieldSetElement>(null)
-
   // useInteractionCheck on the fieldset: focus/blur/change bubble up from child checkboxes.
   const interaction = useInteractionCheck<HTMLFieldSetElement>()
+  const { encryptedOptions, decryptTrusted } = useEncryptedOptions(options)
   const { fieldError, triggerValidation, setFormValue } = useFormField(id, error)
   const userActionsCtx = useUserActionsContext()
+
+  // Tracks real selected values from trusted interactions. DOM reads are avoided
+  // entirely since checked input values are opaque tokens post-encryption.
+  const realSelectedRef = useRef<string[]>(values ?? [])
 
   const handleFocus: React.FocusEventHandler<HTMLFieldSetElement> = (e) => {
     interaction.handlers.onFocus(e)
@@ -125,17 +122,22 @@ function CheckboxGroup({
     // Cast: interaction.handlers.onChange expects HTMLFieldSetElement but the event
     // originates from a child checkbox input. isTrusted check inside is element-agnostic.
     interaction.handlers.onChange(e as unknown as React.ChangeEvent<HTMLFieldSetElement>)
-    const newValues = fieldsetRef.current ? getCheckedValues(fieldsetRef.current) : []
-    setFormValue(newValues)
-    externalOnChange?.(newValues)
+    const realValue = decryptTrusted(e.currentTarget.value, e.nativeEvent.isTrusted)
+    if (realValue === null) return
+    const isChecked = e.currentTarget.checked
+    const newRealValues = isChecked
+      ? [...realSelectedRef.current, realValue]
+      : realSelectedRef.current.filter((v) => v !== realValue)
+    realSelectedRef.current = newRealValues
+    setFormValue(newRealValues)
+    externalOnChange?.(newRealValues)
   }
 
   const handleBlur: React.FocusEventHandler<HTMLFieldSetElement> = (e) => {
     interaction.handlers.onBlur(e)
     // Skip when focus moves to another option within the group — only validate on group exit.
     if (e.currentTarget.contains(e.relatedTarget as Node)) return
-    const checkedValues = getCheckedValues(e.currentTarget)
-    triggerValidation(checkedValues)
+    triggerValidation(realSelectedRef.current)
     userActionsCtx?.reportFieldActivity(id, {
       hasCompletedInteraction: interaction.hasCompletedInteraction,
       allTrusted: interaction.allTrusted,
@@ -146,7 +148,6 @@ function CheckboxGroup({
   // `required` is not a valid <fieldset> attribute — applied to inner inputs only.
   return (
     <fieldset
-      ref={fieldsetRef}
       id={id}
       className={joinClasses('sform-field sform-field--checkbox-group', className)}
       aria-describedby={`${id}-error`}
@@ -159,24 +160,24 @@ function CheckboxGroup({
         {legend}
         {required && <span aria-hidden="true"> *</span>}
       </legend>
-      {/*
-       * FUTURE SECURITY: option values will be encrypted at render time and replaced
-       * with opaque tokens, recovered only via user-triggered onChange through useSecureSubmit.
-       */}
-      {options.map((opt) => {
-        const optionId = `${id}-${opt.value}`
+      {options.map((realOpt, i) => {
+        // encryptedOptions is derived from options so indices always align.
+        const encOpt = encryptedOptions[i]!
+        const optionId = `${id}-${i}`
+        // values holds real option values; compare against realOpt since encOpt.value is a token.
+        const isChecked = values !== undefined ? values.includes(realOpt.value) : undefined
         return (
-          <div key={opt.value} className="sform-checkbox-option">
+          <div key={realOpt.value} className="sform-checkbox-option">
             <input
               type="checkbox"
               id={optionId}
               name={id}
-              value={opt.value}
-              disabled={opt.disabled}
-              checked={values !== undefined ? values.includes(opt.value) : undefined}
+              value={encOpt.value}
+              disabled={realOpt.disabled}
+              checked={isChecked}
               onChange={handleChange}
             />
-            <label htmlFor={optionId}>{opt.label}</label>
+            <label htmlFor={optionId}>{realOpt.label}</label>
           </div>
         )
       })}
@@ -188,11 +189,6 @@ function CheckboxGroup({
 type MultipleProp = Pick<CheckboxGroupProps, 'options'>
 type SingleProp = Pick<CheckboxSingleProps, 'options'>
 
-/**
- * Renders either a single checkbox or a checkbox group based on the presence of the `options` prop.
- * @param props - If `options` is provided, renders a checkbox group; otherwise, renders a single checkbox.
- * @returns A JSX element representing either a single checkbox or a checkbox group.
- */
 export function CheckboxInput<
   T extends SingleProp | MultipleProp,
   P extends (T extends MultipleProp ? CheckboxGroupProps : CheckboxSingleProps)

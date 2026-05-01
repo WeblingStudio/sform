@@ -1,5 +1,6 @@
-import React from 'react'
+import React, { useRef } from 'react'
 import { useInteractionCheck } from '../../hooks/useInteractionCheck'
+import { useEncryptedOptions } from '../../hooks/useEncryptedOptions'
 import { useFormField } from '../../hooks/useFormField'
 import { useUserActionsContext } from '../../context/UserActionsContext'
 import { Options } from './Options'
@@ -20,10 +21,13 @@ export function SelectInput({ id, label, options, className, required, placehold
   const { onChange: externalOnChange, onFocus: externalOnFocus, onBlur: externalOnBlur, ...selectRest } = rest
 
   const interaction = useInteractionCheck<HTMLSelectElement>()
+  const { encryptedOptions, decryptTrusted } = useEncryptedOptions(options)
   const { fieldError, triggerValidation, setFormValue } = useFormField(id, error)
   const userActionsCtx = useUserActionsContext()
 
-  // FUTURE: onFocus also triggers options DOM exposure via useInteractionCheck state.
+  // Tracks the last real value from a trusted selection — used for blur-time
+  // validation so the validator never sees a DOM token.
+  const lastRealValueRef = useRef<string>('')
 
   const handleFocus: React.FocusEventHandler<HTMLSelectElement> = (e) => {
     interaction.handlers.onFocus(e)
@@ -32,13 +36,17 @@ export function SelectInput({ id, label, options, className, required, placehold
 
   const handleChange: React.ChangeEventHandler<HTMLSelectElement> = (e) => {
     interaction.handlers.onChange(e)
-    setFormValue(e.currentTarget.value)
-    externalOnChange?.(e)
+    const realValue = decryptTrusted(e.currentTarget.value, e.nativeEvent.isTrusted)
+    if (realValue !== null) {
+      lastRealValueRef.current = realValue
+      setFormValue(realValue)
+      externalOnChange?.(e)
+    }
   }
 
   const handleBlur: React.FocusEventHandler<HTMLSelectElement> = (e) => {
     interaction.handlers.onBlur(e)
-    triggerValidation(e.currentTarget.value)
+    triggerValidation(lastRealValueRef.current)
     userActionsCtx?.reportFieldActivity(id, {
       hasCompletedInteraction: interaction.hasCompletedInteraction,
       allTrusted: interaction.allTrusted,
@@ -52,10 +60,6 @@ export function SelectInput({ id, label, options, className, required, placehold
         {label}
         {required && <span aria-hidden="true"> *</span>}
       </label>
-      {/*
-       * FUTURE SECURITY: Each option value will be encrypted; the real value is
-       * recovered only via user-triggered onChange through useSecureSubmit.
-       */}
       <select
         id={id}
         required={required}
@@ -74,7 +78,7 @@ export function SelectInput({ id, label, options, className, required, placehold
                 {placeholder}
               </option>
             )}
-            <Options mode="select" options={options} />
+            <Options mode="select" options={encryptedOptions} />
           </>
         )}
       </select>

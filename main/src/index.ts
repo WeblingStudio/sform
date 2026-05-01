@@ -33,6 +33,9 @@ export { FormPage } from './ui/layout/FormPage'
 export { FormPageList } from './ui/layout/FormPageList'
 export { PageNavButton } from './ui/layout/PageNavButton'
 
+// Validation utilities
+export { oneOf, subsetOf, requireAtLeastOne } from './utils/validation'
+
 // Types
 export type { FormValues, OptionItem, ValidationFn, ValidationEntry, FormErrorsConfig, PageConfig } from './types'
 export type { InlineMode } from './context/FormErrorsContext'

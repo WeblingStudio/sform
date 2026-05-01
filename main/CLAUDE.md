@@ -29,7 +29,7 @@ src/
   types.ts      # Shared types: OptionItem, FormValues, ValidationFn, ValidationEntry, FormErrorsConfig
   context/      # React contexts shared across the form tree
   hooks/        # Reusable logic consumed by components
-  utils/        # Pure utility functions (e.g. class.ts → joinClasses)
+  utils/        # Pure utility functions (class.ts → joinClasses, validation.ts → oneOf / subsetOf / requireAtLeastOne)
   ui/
     control/    # Form and input components
     layout/     # Page, section, and column structure
@@ -41,9 +41,9 @@ src/
 
 | Type | Shape | Purpose |
 |------|-------|---------|
-| `FormValues` | `Record<string, string>` | Current form state passed to validation callbacks |
-| `OptionItem` | `{ label, value, disabled? }` | Option data for SelectInput / RadioInput |
-| `ValidationFn` | `(value, formValues) => string \| null` | Returns error string or null |
+| `FormValues` | `Record<string, unknown>` | Current form state passed to validation callbacks. `unknown` because field values are heterogeneous: `string` for text/select/radio, `string[]` for checkbox groups, `'true'\|''` for single checkboxes. |
+| `OptionItem` | `{ label, value, disabled? }` | Option data for SelectInput / RadioInput / CheckboxGroup |
+| `ValidationFn` | `(value: unknown, formValues: FormValues) => string \| null` | Returns error string or null. Receives real values — never DOM tokens. |
 | `ValidationEntry` | `{ label: string, validate: ValidationFn }` | One rule; `label` for ErrorList, `validate` return for InlineError |
 | `FormErrorsConfig` | `Record<fieldId, ValidationEntry[]>` | All rules for all fields; passed to `<Form errorsConfig>` |
 
@@ -105,11 +105,11 @@ Adapter between `FormErrorsContext` and individual input components. Returns `nu
 ```ts
 {
   fieldError: string | null        // context is authoritative; propError is fallback for standalone use
-  triggerValidation: (value: string) => void  // no-op unless inlineMode === 'blur'
-  setFormValue: (value: unknown) => void      // writes to FormErrorsContext → useFormState
+  triggerValidation: (value: unknown) => void  // no-op unless inlineMode === 'blur'
+  setFormValue: (value: unknown) => void       // writes to FormErrorsContext → useFormState
 }
 ```
-`triggerValidation` passes `ctx.formValues` to `validate()` so cross-field rules have access to the full current state at blur time.
+`triggerValidation` accepts `unknown` — not `string` — because option-based fields pass `string[]` (checkbox groups) or real string values (after decryption). It passes `ctx.formValues` to `validate()` so cross-field rules have access to the full current state at blur time.
 
 #### `useEntryDuration()` — per field, `HTMLInputElement` only
 Measures minimum interval between consecutive `onChange` events per focus session. Sets `isSuspicious` on blur if any interval < 50 ms. Resets on focus, so re-entry can clear the flag at the hook level — but `UserActionsContext` preserves `isSuspiciousEver` across re-reports.
@@ -123,14 +123,32 @@ Measures minimum interval between consecutive `onChange` events per focus sessio
 ```
 
 #### `useInteractionCheck<T extends HTMLElement>()` — per field, generic
-Tracks `isTrusted` on each event. `hasCompletedInteraction` only ever sets `true`. `allTrusted` is evaluated at blur-end: it is set `true` only if the entire focus session (focus → changes → blur) was fully trusted. This allows legitimate users who accidentally triggered devtools to recover trust by completing a clean UI interaction. It never resets at focus-start (that would cause mid-session flicker).
+Tracks `isTrusted` on each event. All flags are monotonic — they only set, never unset — except `allTrusted` which can recover after a fully trusted session.
 ```ts
 {
   handlers: { onFocus, onChange, onBlur }  // T-typed; use <HTMLSelectElement> for selects
-  hasCompletedInteraction: boolean  // → reported to UserActionsContext on blur
-  allTrusted: boolean               // → reported to UserActionsContext on blur
+  hasReceivedFocus: boolean     // true on first trusted onFocus; gates options out of the DOM
+  hasCompletedInteraction: boolean  // true after a trusted focus → change → blur sequence
+  allTrusted: boolean               // false if any event in the last session was untrusted;
+                                    // recovers to true after a fully clean session
 }
 ```
+`hasReceivedFocus` uses a `useRef` guard inside the `onFocus` callback so the `useCallback` dep array stays empty (closes only over refs and state setters). `SelectInput` reads `hasReceivedFocus` to withhold `<Options>` from the DOM until a real user focuses the select.
+
+#### `useEncryptedOptions(options: OptionItem[])` — option-based inputs
+Generates a session-unique UUID token for each option value and maintains bidirectional maps in `useRef` (stable across re-renders, GC'd on unmount). Tokens for the same real value are always the same within a component's lifetime, so controlled inputs that store tokens across renders continue to work correctly.
+```ts
+{
+  encryptedOptions: OptionItem[]  // same shape as options but .value replaced with UUID token
+  decryptTrusted: (token: string, isTrusted: boolean) => string | null
+  // Returns the real value only when isTrusted === true — mirrors useInteractionCheck's
+  // trust model. Programmatic dispatches cannot recover real values.
+  encryptToToken: (realValue: string) => string | null
+  // Maps a real value to its token. Used by controlled inputs whose parents hold
+  // real values (e.g. from server state) so checked/selected state resolves correctly.
+}
+```
+Used by `SelectInput`, `RadioInput`, and `CheckboxGroup`. `CheckboxGroup` also tracks real selected values in a `realSelectedRef` — DOM reads are avoided entirely since DOM `.value` attributes are tokens after encryption.
 
 #### `usePreventSpamClicks()` — `Button` only
 First click fires handler and locks. Additional clicks are counted silently.
@@ -160,12 +178,12 @@ Runs `ValidationEntry.validate(value, formValues)` per rule; stops at first fail
 {
   errors: Record<fieldId, FieldError | null>
   hasErrors: boolean
-  validate(fieldId, value, formValues?)    // call on blur
-  validateAll(formValues)                  // call on submit; returns true if clean
+  validate(fieldId, value: unknown, formValues?)  // call on blur
+  validateAll(formValues)                          // call on submit; returns true if clean
   clearError(fieldId)
   clearAll()
-  getInlineError(fieldId) → string | null  // for InlineError
-  getErrorEntries() → { fieldId, label }[] // for ErrorList; preserves config key order
+  getInlineError(fieldId) → string | null   // for InlineError
+  getErrorEntries() → { fieldId, label }[]  // for ErrorList; preserves config key order
 }
 ```
 
@@ -185,7 +203,7 @@ Layered checks, in order of operation:
 1. **Honeypot** ✅ — `<Honeypot>` renders hidden fields; `onChange` reports to `UserActionsContext`; `useSecureSubmit` aborts submission silently if `hasHoneypotFill`.
 2. **Interaction check** ✅ — `useInteractionCheck` ensures each field was touched by a real DOM event; results reported to `UserActionsContext` on blur; `useSecureSubmit` blocks if any valued field has no completed interaction.
 3. **Entry duration** ✅ — `useEntryDuration` compares keystroke timing against human-plausible ranges (< 50 ms = suspicious); results reported to `UserActionsContext`; `useSecureSubmit` blocks on `hasSuspiciousActivity`.
-4. **Options exposure** — FUTURE. `<SelectInput>` / `<RadioInput>` will only expose options to the DOM on a user-triggered interaction, never on mount. Values will be encrypted at render time and decrypted only via a user-triggered change event.
+4. **Option value encryption** ✅ — `useEncryptedOptions` replaces every option `.value` with a session-unique UUID token in the DOM. `decryptTrusted` recovers the real value only when `e.nativeEvent.isTrusted === true` — programmatic dispatches cannot recover values. `SelectInput` additionally withholds the entire `<Options>` subtree from the DOM until the first trusted `onFocus` (`hasReceivedFocus`), preventing cold HTML scraping of the option list. Radio and checkbox options are always present in the DOM (they are the visible UI) but their values are still encrypted.
 5. **Spam click** ✅ — `usePreventSpamClicks` disables the submit button after the first click and counts repeat attempts. Count is reported to `UserActionsContext` and included in `FormSubmitSecurity` for consumer telemetry. Not a blocking gate — the button `disabled` state already prevents double-submission.
 6. **Secure submit** ✅ — `useSecureSubmit` (internal to `FormCore`) checks `UserActionsContext` signals and blocks `onSubmit` silently if any check fails. CSRF token is delivered to the consumer as `csrfHeaders` in the second argument of `onSubmit`.
 
@@ -201,6 +219,8 @@ interface FormSubmitSecurity {
 
 `AddressInput` sub-fields are a known gap — they have no `useInteractionCheck` / `useEntryDuration` and do not report to `UserActionsContext`.
 
+**FUTURE:** option value encryption at render time (replacing tokens with cryptographically signed values) and DOM exposure gating for radio/checkbox groups once a UI pattern that doesn't degrade the visible form is identified.
+
 ### Validation model
 
 - **`inlineMode`** on `<Form>` controls when inline errors appear:
@@ -212,18 +232,22 @@ interface FormSubmitSecurity {
 - `<ErrorList>` uses `role="alert"` (announces on DOM insertion); `<InlineError>` uses `aria-live="polite"` (always in DOM, announces on content change).
 - `<ErrorRefLink>` scroll+focus uses `requestAnimationFrame` to wait for any page navigation before locating the target field via `document.getElementById(fieldId)`.
 - Submission is suppressed if `FormErrorsContext` contains any errors or if any security check fails.
-- `CheckboxInput` stores form state as `'true'` (checked) or `''` (unchecked) — not as a boolean. This keeps `FormValues` as `Record<string, string>` and is consistent with validation rules that check for `'true'`.
+- **CheckboxSingle** stores form state as `'true'` (checked) or `''` (unchecked) — not a boolean. Validation rules check for `'true'`.
+- **CheckboxGroup** stores form state as `string[]` of real (decrypted) selected values. `required` must **not** be placed on individual checkbox inputs — on a checkbox it means that specific input must always be checked, not "at least one". Use `aria-required` on the fieldset and enforce the constraint via a `ValidationFn`.
 
 ### Component contracts
 
 - **Interface inheritance**: components extend the HTML element their `...rest` spreads onto, not generically `HTMLAttributes<HTMLInputElement>`.
   - `Form` → `Omit<FormHTMLAttributes<HTMLFormElement>, 'onSubmit'>` (onSubmit is overridden with a custom two-argument signature — see Security model)
-  - `TextInput`, `CheckboxInput`, `DateInput`, `CurrencyInput` → `InputHTMLAttributes<HTMLInputElement>`
+  - `TextInput`, `DateInput`, `CurrencyInput` → `InputHTMLAttributes<HTMLInputElement>`
+  - `CheckboxInput` — discriminated union dispatched on the presence of `options`:
+    - **`CheckboxSingleProps`** extends `InputHTMLAttributes<HTMLInputElement>` — renders `<div>` + single `<input type="checkbox">` + `<label>`
+    - **`CheckboxGroupProps`** extends `Omit<FieldsetHTMLAttributes<HTMLFieldSetElement>, 'onChange'>` — renders `<fieldset>` + `<legend>` + one `<input type="checkbox">` per option; `onChange?: (selected: string[]) => void` (real values, not tokens)
   - `SelectInput` → `SelectHTMLAttributes<HTMLSelectElement>`
   - `RadioInput`, `AddressInput` → `FieldsetHTMLAttributes<HTMLFieldSetElement>`
   - `Button` → `ButtonHTMLAttributes<HTMLButtonElement>`
 - `id` is required on every input component — it is the field key in form state, the label association, and the error anchor target.
-- `required` is **not** a valid `<fieldset>` attribute — `RadioInput` and `AddressInput` destructure it from props and apply it to inner `<input>` elements only, never spread onto the fieldset.
+- `required` is **not** a valid `<fieldset>` attribute — `RadioInput`, `AddressInput`, and `CheckboxGroup` destructure it from props and apply `aria-required` on the fieldset; inner inputs get `required` only where semantically correct (radio buttons, not checkboxes).
 - Styles are **vanilla CSS only**. Never use `!important`. All components accept a `className` prop that appends to the component's own class.
 
 ### Event handler composition pattern
@@ -258,7 +282,32 @@ const handleBlur: React.FocusEventHandler<HTMLInputElement> = (e) => {
 // Components without useEntryDuration (CheckboxInput, SelectInput, RadioInput) omit the duration arg
 ```
 
-`RadioInput` applies `useInteractionCheck<HTMLFieldSetElement>()` on the fieldset; `onChange` from individual radios is cast to suppress the element-type mismatch (the `isTrusted` check inside is element-agnostic).
+**Encrypted option components** (`SelectInput`, `RadioInput`, `CheckboxGroup`) follow the same pattern but add `useEncryptedOptions` and a real-value ref:
+
+```tsx
+const { encryptedOptions, decryptTrusted, encryptToToken } = useEncryptedOptions(options)
+const lastRealValueRef = useRef<string>('')   // or useRef<string[]>([]) for CheckboxGroup
+
+const handleChange: React.ChangeEventHandler<...> = (e) => {
+  interaction.handlers.onChange(e)
+  const realValue = decryptTrusted(e.currentTarget.value, e.nativeEvent.isTrusted)
+  if (realValue !== null) {
+    lastRealValueRef.current = realValue   // keep ref in sync for blur-time validation
+    setFormValue(realValue)
+    externalOnChange?.(e)
+  }
+}
+
+const handleBlur: React.FocusEventHandler<...> = (e) => {
+  interaction.handlers.onBlur(e)
+  triggerValidation(lastRealValueRef.current)  // never a token — always the real value
+  ...
+}
+```
+
+`RadioInput` and `CheckboxGroup` apply `useInteractionCheck<HTMLFieldSetElement>()` on the fieldset; `onChange` from child inputs is cast to suppress the element-type mismatch (the `isTrusted` check inside is element-agnostic).
+
+`CheckboxGroup` tracks selected real values exclusively in `realSelectedRef` — DOM reads via `querySelectorAll` are not used because DOM `.value` attributes are tokens.
 
 `AddressInput` calls `useFormField` once per sub-field and wires `onChange` / `onBlur` inline on each `<input>` — there is no shared `handleChange` handler.
 
@@ -270,32 +319,50 @@ const handleBlur: React.FocusEventHandler<HTMLInputElement> = (e) => {
 joinClasses('sform-field', isActive && 'sform-field--active', className)
 ```
 
+**`src/utils/validation.ts`** — `ValidationFn` factory functions for enumeration checks. All receive real option values (never tokens) because `FormValues` is always populated with decrypted values.
+
+| Factory | Use with | What it checks |
+|---------|----------|----------------|
+| `oneOf(options, message?)` | `SelectInput`, `RadioInput` | Value is a known real option value |
+| `subsetOf(options, message?)` | `CheckboxGroup` | Every selected value is a known real option value. Empty selection passes — combine with `requireAtLeastOne`. |
+| `requireAtLeastOne(message?)` | `CheckboxGroup`, `CheckboxSingle` | At least one item selected (`string[].length > 0`) or non-empty string |
+
+```ts
+errorsConfig={{
+  country:   [{ label: 'Country',   validate: oneOf(countryOptions) }],
+  interests: [{ label: 'Interests', validate: requireAtLeastOne('Select at least one.') },
+              { label: 'Interests', validate: subsetOf(interestOptions) }],
+}}
+```
+
 ### CSS class naming
 
 All classes use the `sform-` prefix.
 
 ```
-sform                       <form> root
-sform-field                 field wrapper div (text, date, select, currency)
-sform-field--checkbox       checkbox variant
-sform-field--radio          radio fieldset
-sform-field--currency       currency field
-sform-field--address        address fieldset
-sform-currency-wrapper      symbol + input wrapper
-sform-currency-symbol       $ / € decorative span
-sform-address-row           per sub-field wrapper row
-sform-radio-option          radio input + label pair
-sform-error-slot            always-present aria-live span (InlineError mount point)
-sform-error-slot--active    modifier when an error is present
-sform-error-list            ErrorList wrapper
-sform-error-list-heading    <p> heading inside ErrorList
-sform-error-list-items      <ul> inside ErrorList
-sform-error-link            ErrorRefLink <a>
-sform-btn                   button base
+sform                         <form> root
+sform-field                   field wrapper div (text, date, select, currency)
+sform-field--checkbox         single checkbox wrapper div
+sform-field--checkbox-group   checkbox group fieldset
+sform-field--radio            radio fieldset
+sform-field--currency         currency field
+sform-field--address          address fieldset
+sform-currency-wrapper        symbol + input wrapper
+sform-currency-symbol         $ / € decorative span
+sform-address-row             per sub-field wrapper row
+sform-radio-option            radio input + label pair
+sform-checkbox-option         checkbox input + label pair (inside a checkbox group)
+sform-error-slot              always-present aria-live span (InlineError mount point)
+sform-error-slot--active      modifier when an error is present
+sform-error-list              ErrorList wrapper
+sform-error-list-heading      <p> heading inside ErrorList
+sform-error-list-items        <ul> inside ErrorList
+sform-error-link              ErrorRefLink <a>
+sform-btn                     button base
 sform-btn--primary / --secondary / --ghost
-sform-btn-spinner           aria-hidden loading spinner
-sform-visually-hidden       clip-rect screen-reader-only text (never display:none)
-sform-optional              "(optional)" label annotation
+sform-btn-spinner             aria-hidden loading spinner
+sform-visually-hidden         clip-rect screen-reader-only text (never display:none)
+sform-optional                "(optional)" label annotation
 ```
 
 `sform-visually-hidden` CSS must use the clip technique:
@@ -308,3 +375,10 @@ white-space: nowrap; border: 0;
 ### Honeypot
 
 `<Honeypot>` uses **inline styles only** (never a CSS class) for off-screen positioning — class names in stylesheets are detectable by bots that parse CSS. The hiding rule is: `position: absolute; left: -9999px; top: auto; width: 1px; height: 1px; overflow: hidden`. The `fieldName` prop defaults to `'website'`; never use `'honeypot'`, `'hp'`, or any obvious trap name. Multiple `<Honeypot>` instances on one page require unique `fieldName` values to avoid duplicate `id` attributes.
+
+### Option IDs in grouped inputs
+
+`RadioInput` generates child input IDs as `${id}-${index}` (via `Options`). `CheckboxGroup` follows the same convention. React `key` uses the real option value (not the index, not the token) for stable reconciliation. This means:
+- DOM IDs are not tied to option values — no value leakage through IDs.
+- `label[for]` and `input[id]` always match within a render.
+- If options reorder, React reconciles by key (real value), then reassigns index-based IDs — acceptable for static option lists.

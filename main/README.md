@@ -1,205 +1,694 @@
-# Secure Form (sform)
+# sform (Secure Form)
+
+A React component library for securing web forms against bots, scrapers, spammers, and programmatic submissions. It blocks those attempts before they reach your server and handles validation and error display for real users.
+
+Components are drop-in replacements for standard HTML inputs. The security checks run in the background and do not affect how the form behaves for a real user.
+
+> **sform is one layer of defense.** Combine it with server-side validation, rate limiting, and other backend safeguards. You do not need to be totally secure, just more secure than the last target.
+
+---
 
 ## Contents
-- [Purpose](#purpose)
+
 - [Features](#features)
 - [Installation](#installation)
-- [Usage](#usage)
-  - [Inputs](#inputs)
-  - [Layout](#layout)
+- [Quick start](#quick-start)
+- [API reference](#api-reference)
+  - [Form](#form)
+  - [useFormState](#useformstate)
+  - [Input components](#input-components)
+  - [Validation utilities](#validation-utilities)
+  - [Error components](#error-components)
+  - [Layout components](#layout-components)
+  - [Progress components](#progress-components)
 - [Examples](#examples)
+  - [Controlled form state](#controlled-form-state)
+  - [Validation with errorsConfig](#validation-with-errorsconfig)
+  - [Option-based inputs with validation utilities](#option-based-inputs-with-validation-utilities)
+  - [Multi-page form](#multi-page-form)
 - [Contributions](#contributions)
 - [License](#license)
 
-## Purpose
-sforms is a React component library that acts as a frontend security layer for web forms. It detects and blocks common attack vectors (such as bots, scrapers, spammers, and programmatic submissions) before reaching the server, while also handling user input validation and structured error display.
-
-Every feature is designed to raise the cost of abuse without adding friction for legitimate users. The components are drop-in replacements for standard HTML inputs and compose naturally with existing form logic.
-
-These solutions are not a guarantee against all user or bot abuse, but they make it significantly more difficult. sforms is one layer of defense and should be combined with server-side validation, rate limiting, and other backend safeguards.
-
-You do not need to be totally secure, just more secure than the last person.
+---
 
 ## Features
+
 **Security**
 - Honeypot fields that silently reject bot submissions
-- User interaction checks that verify a human initiated the form session
-- Programmatic input speed detection to flag bots typing at machine speed
-- Encrypted `value` attributes on select/radio options to prevent option scraping
-- Expost dropdown options to DOM only if triggered by physical means
-- CSRF token handling via request headers on submission
-- Spam-click prevention on action and submit buttons
+- User interaction verification (ensures a human initiated each field interaction)
+- Keystroke timing detection to flag machine-speed input
+- Encrypted `value` attributes on select, radio, and checkbox options to prevent option scraping
+- Options withheld from the DOM until triggered by a physical focus event (`SelectInput`)
+- CSRF token delivery via request headers on submission
+- Spam-click prevention on submit and action buttons
 
 **Validation**
-- Built-in required field enforcement
-- Custom per-field validation rules via `FormErrorsConfig`
-- Inline error display beneath each field
+- Per-field validation rules via `FormErrorsConfig`
+- Cross-field validation (rules receive the full current `FormValues`)
+- Three inline-error display modes: `'blur'` (default), `'submit'`, `'page'`
+- Inline errors beneath each field, always present in the DOM for screen readers
 - Aggregated error list with scroll-to-field anchor links
+- Built-in validators: `oneOf`, `subsetOf`, `requireAtLeastOne`
+
+**State management**
+- Uncontrolled by default (falls back to `FormData` on submit)
+- Opt-in controlled state via `useFormState` (tracks values, `isDirty`, and supports `reset`)
 
 **Layout & UX**
-- Multi-page form support with page-by-page rendering
-- Visual progress bar and step indicator
-- Column grid and section grouping layout helpers
-- Nested sub-form support for repeated field groups
-- Full TypeScript support
+- Multi-page form support with `FormPage`, `FormPageList`, and `PageNavButton`
+- Visual progress bar (`ProgressBar`) and step indicator (`ProgressState`)
+- Full TypeScript support with exported prop types
+
+---
 
 ## Installation
-### NPM Package
-`npm i @webling/sforms`
-`pnpm add @webling/sforms`
 
-### Github
 ```bash
-git clone https://github.com/weblingstudio/sforms.git
-cd sforms
-npm install
+npm install @webling/sform
+# or
+pnpm add @webling/sform
 ```
 
-## Usage
-### Inputs
+React 19 is a peer dependency and must be installed separately.
 
-| Component | Description |
-|-----------|-------------|
-| `<Form>` | Root form wrapper. Manages security context, validation, and submission. |
-| `<Honeypot>` | Invisible honeypot fields that block automated bot submissions. |
-| `<TextInput>` | Standard text field. Supports `type="email"`, `type="phone"`, etc. |
-| `<CheckboxInput>` | Single checkbox for boolean values. |
-| `<RadioInput>` | Radio button group for selecting one option from a set. |
-| `<SelectInput>` | Dropdown select with encrypted option values to prevent scraping. |
-| `<DateInput>` | Date picker input. |
-| `<Button>` | Submit or action button with built-in spam-click prevention. |
+---
 
-#### Form props
+## Quick start
+
+```tsx
+import { Form, Honeypot, TextInput, Button } from '@webling/sform'
+
+export function ContactForm() {
+  return (
+    <Form onSubmit={(e, { csrfHeaders }) => {
+      // csrfHeaders: { 'X-CSRF-Token': '...' } when csrfToken prop is set
+      fetch('/api/contact', { method: 'POST', headers: csrfHeaders, body: new FormData(e.currentTarget) })
+    }}>
+      <Honeypot />
+      <TextInput id="name"  label="Full name"  required />
+      <TextInput id="email" label="Email"      type="email" required />
+      <TextInput id="message" label="Message"  required />
+      <Button type="submit">Send</Button>
+    </Form>
+  )
+}
+```
+
+Submissions are silently blocked if any security check fails (honeypot fill, untrusted interaction, suspicious keystroke timing). Your `onSubmit` handler is never called in those cases.
+
+---
+
+## API reference
+
+### Form
+
+Root provider. Must wrap all other sform components.
+
+```tsx
+<Form
+  errorsConfig={errorsConfig}   // validation rules; see FormErrorsConfig below
+  formState={formState}         // controlled state from useFormState (optional)
+  inlineMode="blur"             // 'blur' | 'submit' | 'page'  (default: 'blur')
+  csrfToken="tok-abc"           // included as X-CSRF-Token header in onSubmit security arg
+  onSubmit={(e, security) => {
+    // security.csrfHeaders: pass to fetch()
+    // security.spamClickCount: for telemetry
+  }}
+>
+```
+
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `errorsConfig` | `FormErrorsConfig` | — | Validation rules keyed by field `id`. |
+| `formState` | `FormStateResult` | — | Controlled state from `useFormState`. Required for `isDirty` and cross-field validation on blur. |
+| `inlineMode` | `'blur' \| 'submit' \| 'page'` | `'blur'` | When to show inline errors. `'submit'` delays all errors until the first submit attempt. |
+| `csrfToken` | `string` | — | CSRF token forwarded to `onSubmit` as `security.csrfHeaders['X-CSRF-Token']`. |
+| `onSubmit` | `(e, security: FormSubmitSecurity) => void` | — | Called only when all security checks and validations pass. |
+
+`onSubmit` receives the standard submit event plus `FormSubmitSecurity`:
+
+```ts
+interface FormSubmitSecurity {
+  csrfHeaders: Record<string, string>  // { 'X-CSRF-Token': token } or {}
+  spamClickCount: number               // clicks suppressed beyond the first
+}
+```
+
+---
+
+### useFormState
+
+Opt-in controlled state hook. Pass the result to `<Form formState={...}>`.
+
+```tsx
+const formState = useFormState({ name: '', email: '' })
+
+// formState.values        -- current field values
+// formState.setValue      -- update a single field
+// formState.setValues     -- batch-load (e.g. from server)
+// formState.reset()       -- reset to initial values
+// formState.reset(vals)   -- reset to specific values
+// formState.isDirty       -- true if any value differs from initial
+```
+
+`initialValues` is captured once at mount. Passing a new object reference on re-render does not change the dirty baseline.
+
+---
+
+### Input components
+
+All input components require an `id` prop. It is used as the form-state key, the `<label for>` target, and the error anchor.
+
+#### TextInput
+
+```tsx
+<TextInput id="email" label="Email" type="email" required />
+```
+
+Extends `InputHTMLAttributes<HTMLInputElement>`. Additional props:
+
 | Prop | Type | Description |
 |------|------|-------------|
-| `onSubmit` | `(data) => void` | Handler called with validated, sanitized form data on secure submission. |
-| `errors` | `FormErrorsConfig` | Optional custom validation error rules per field. |
-| `className` | `string` | Optional CSS class applied to the form element. |
-
-#### Common input props
-| Prop | Type | Description |
-|------|------|-------------|
-| `id` | `string` | Field identifier, used as the data key and for label association. |
+| `id` | `string` | Required. Field key and label target. |
 | `label` | `string` | Visible label text. |
-| `required` | `boolean` | Marks the field as required; enforced on submission. |
-| `onChange` | `(val: string) => void` | Optional change handler for controlled usage. |
-| `className` | `string` | Optional CSS class applied to the input wrapper. |
+| `error` | `string \| null` | Inline error override (ignored when inside a `<Form>`). |
 
-#### SelectInput props
+#### DateInput
+
+```tsx
+<DateInput id="dob" label="Date of birth" required />
+```
+
+Same props as `TextInput`. Renders `<input type="date">`.
+
+#### CurrencyInput
+
+```tsx
+<CurrencyInput id="amount" label="Amount" currencySymbol="$" required />
+```
+
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `id` | `string` | — | Required. |
+| `label` | `string` | — | Visible label. |
+| `currencySymbol` | `string` | `'$'` | Symbol displayed before the input. |
+| `currencyCode` | `string` | — | Optional code (e.g. `'USD'`) for screen readers. |
+| `error` | `string \| null` | — | Inline error override. |
+
+#### SelectInput
+
+Options are withheld from the DOM until the user physically focuses the select (prevents cold scraping). Values are replaced with session-unique UUID tokens at render time.
+
+```tsx
+<SelectInput
+  id="country"
+  label="Country"
+  placeholder="Select a country"
+  options={[
+    { label: 'United States', value: 'us' },
+    { label: 'Canada',        value: 'ca' },
+  ]}
+  required
+/>
+```
+
 | Prop | Type | Description |
 |------|------|-------------|
-| `options` | `{ label: string; value: string }[]` | List of options. Dropdown is displayed only with user interactions, and values are encrypted at render time. |
+| `id` | `string` | Required. |
+| `label` | `string` | Required. |
+| `options` | `OptionItem[]` | `{ label, value, disabled? }[]` |
+| `placeholder` | `string` | First disabled option shown before selection. |
+| `error` | `string \| null` | Inline error override. |
 
-### Layout
+#### RadioInput
 
-| Component | Description |
-|-----------|-------------|
-| `<FormPage>` | Wraps a step in a multi-page form. Renders one page at a time and drives the progress state. |
-| `<FormSection>` | Groups related fields within a page with an optional heading. |
-| `<FormColumns>` | Arranges child inputs in a responsive column grid. |
-| `<NestedForm>` | Embeds a sub-form within a parent form, useful for repeated field groups. |
-| `<ProgressBar>` | Displays overall multi-page form progress as a bar. |
-| `<ProgressNode>` | Individual step indicator node used inside a progress tracker. |
-| `<ProgressState>` | Renders the full step-by-step progress indicator using `ProgressNode` items. |
-| `<ErrorList>` | Aggregated list of all current form validation errors, typically placed at the top of a form. |
-| `<InlineError>` | Per-field inline error message rendered beneath an input. |
-| `<ErrorRefLink>` | Anchor link inside `ErrorList` that scrolls to the offending field. |
+```tsx
+<RadioInput
+  id="plan"
+  legend="Plan"
+  options={[
+    { label: 'Monthly', value: 'monthly' },
+    { label: 'Annual',  value: 'annual'  },
+  ]}
+  required
+/>
+```
 
-#### FormPage props
 | Prop | Type | Description |
 |------|------|-------------|
-| `title` | `string` | Page heading displayed to the user. |
-| `description` | `string` | Optional subtitle or instruction text for the page. |
-| `className` | `string` | Optional CSS class applied to the page wrapper. |
+| `id` | `string` | Required. |
+| `legend` | `string` | Fieldset legend (required for accessibility). |
+| `options` | `OptionItem[]` | Option list. |
+| `value` | `string` | Controlled selected value (real value, not a token). |
+| `onChange` | `ChangeEventHandler<HTMLInputElement>` | Change handler. |
+| `required` | `boolean` | Adds `aria-required` to fieldset; `required` on inner inputs. |
+| `error` | `string \| null` | Inline error override. |
+
+#### CheckboxInput (single)
+
+```tsx
+<CheckboxInput id="terms" label={<>I agree to the <a href="/terms">terms</a></>} required />
+```
+
+`label` accepts `ReactNode` to support inline links. Stores `'true'` when checked, `''` when unchecked.
+
+| Prop | Type | Description |
+|------|------|-------------|
+| `id` | `string` | Required. |
+| `label` | `ReactNode` | Label text or element. |
+| `error` | `string \| null` | Inline error override. |
+
+#### CheckboxInput (group)
+
+Pass `options` to switch to the group variant. Stores `string[]` of real selected values.
+
+```tsx
+<CheckboxInput
+  id="interests"
+  legend="Interests"
+  options={[
+    { label: 'Music',   value: 'music'   },
+    { label: 'Sports',  value: 'sports'  },
+    { label: 'Travel',  value: 'travel'  },
+  ]}
+  onChange={(selected) => console.log(selected)} // real values, never tokens
+/>
+```
+
+| Prop | Type | Description |
+|------|------|-------------|
+| `id` | `string` | Required. |
+| `legend` | `string` | Fieldset legend. |
+| `options` | `OptionItem[]` | Option list. |
+| `values` | `string[]` | Controlled selected values (real values). |
+| `onChange` | `(selected: string[]) => void` | Receives real values. |
+| `error` | `string \| null` | Inline error override. |
+
+> Do not put `required` on individual checkboxes in a group. Use `aria-required` on the fieldset (added automatically) and enforce the constraint via a `ValidationFn` with `requireAtLeastOne`.
+
+#### AddressInput
+
+Composite input rendering street, street2, city, state, postal, and country sub-fields. Each sub-field is keyed as `${id}-street`, `${id}-city`, etc. in form state and `errorsConfig`.
+
+```tsx
+<AddressInput id="billing" legend="Billing address" required />
+```
+
+| Prop | Type | Description |
+|------|------|-------------|
+| `id` | `string` | Required. Sub-fields use `${id}-street`, `${id}-city`, etc. |
+| `legend` | `string` | Fieldset legend. Defaults to `'Address'`. |
+| `errors` | `Partial<Record<'street'\|'street2'\|'city'\|'state'\|'postal'\|'country', string\|null>>` | Error overrides for standalone use outside a `<Form>`. |
+
+#### Button
+
+```tsx
+<Button type="submit" variant="primary" isLoading={isSubmitting}>Submit</Button>
+<Button variant="secondary" onClick={handleCancel}>Cancel</Button>
+```
+
+Fires the `onClick` handler only on the first click and locks. The button disables automatically to prevent double-submission. Unlocks when `isLoading` transitions from `true` to `false`.
+
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `variant` | `'primary' \| 'secondary' \| 'ghost'` | `'primary'` | Visual style. |
+| `isLoading` | `boolean` | — | Shows spinner; re-enables button when cleared. |
+
+#### Honeypot
+
+Hidden field invisible to real users. Bot-filled submissions are silently blocked.
+
+```tsx
+<Honeypot />
+<Honeypot fieldName="company" />  {/* custom name when using multiple honeypots */}
+```
+
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `fieldName` | `string` | `'website'` | Name attribute. Avoid obvious names like `'honeypot'` or `'hp'`. Must be unique per page if used multiple times. |
+
+---
+
+### Validation utilities
+
+Factory functions that return `ValidationFn`. Use inside `errorsConfig`.
+
+```ts
+import { oneOf, subsetOf, requireAtLeastOne } from '@webling/sform'
+```
+
+| Utility | Use with | Checks |
+|---------|----------|--------|
+| `oneOf(options, message?)` | `SelectInput`, `RadioInput` | Value is a known real option value |
+| `subsetOf(options, message?)` | `CheckboxInput` (group) | Every selected value is a known option. An empty selection passes; combine with `requireAtLeastOne` to require at least one. |
+| `requireAtLeastOne(message?)` | `CheckboxInput` (group or single), any required field | `string[].length > 0` or non-empty string |
+
+Rules always receive **real** option values (never UUID tokens) because form state is always populated with decrypted values.
+
+---
+
+### Error components
+
+#### ErrorList
+
+Aggregated error list. When inside a `<Form>`, self-populates after the first submit attempt. Uses `role="alert"` so screen readers announce it on insertion.
+
+```tsx
+<ErrorList heading="Please fix the following:" />
+```
+
+Pass `errors` explicitly for standalone use or to attach `onNavigate` callbacks (multi-page forms):
+
+```tsx
+<ErrorList
+  errors={[
+    { fieldId: 'email', label: 'Email is required', onNavigate: () => goToPage(0) },
+  ]}
+/>
+```
+
+#### InlineError
+
+Per-field error, always in the DOM for `aria-live`. Input components wire it automatically via `useFormField`. Use this component directly only for custom inputs.
+
+```tsx
+<InlineError fieldId="email" />
+```
+
+#### ErrorRefLink
+
+Anchor link that scrolls to and focuses a field. Used inside `ErrorList` entries.
+
+```tsx
+<ErrorRefLink fieldId="email" onNavigate={() => goToPage(0)}>Email is required</ErrorRefLink>
+```
+
+---
+
+### Layout components
+
+#### FormPage
+
+Wraps one step of a multi-page form. Must be inside `<Form>`. Pages register themselves with `FormProgressContext` on mount.
+
+```tsx
+<FormPage pageId="contact" label="Contact info">
+  ...fields...
+</FormPage>
+```
+
+| Prop | Type | Description |
+|------|------|-------------|
+| `pageId` | `string` | Unique identifier for this page. |
+| `label` | `string` | Step label shown in progress indicators. |
+
+#### FormPageList
+
+Wrapper div for a group of `<FormPage>` components.
+
+```tsx
+<FormPageList>{/* <FormPage> children */}</FormPageList>
+```
+
+#### PageNavButton
+
+Pre-styled next/previous button wired to `FormProgressContext`.
+
+```tsx
+<PageNavButton direction="next" />
+<PageNavButton direction="previous" />
+<PageNavButton direction="next" variant="ghost">Continue →</PageNavButton>
+```
+
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `direction` | `'next' \| 'previous'` | — | Required. Drives `FormProgressContext` navigation and default label/variant. |
+| `variant` | `'primary' \| 'secondary' \| 'ghost'` | `'primary'` for next, `'secondary'` for previous | Visual style. |
+
+---
+
+### Progress components
+
+All progress components render `null` when outside a `<Form>` or when the form has only one page.
+
+#### ProgressBar
+
+Horizontal progress bar driven by `FormProgressContext`.
+
+```tsx
+<ProgressBar />
+```
+
+#### ProgressState
+
+Full step-indicator nav listing all pages with their states (current, completed, upcoming).
+
+```tsx
+<ProgressState />
+```
+
+#### ProgressNode
+
+Single step indicator node. Use when building a custom progress layout.
+
+```tsx
+<ProgressNode pageIndex={0} />
+<ProgressNode pageIndex={1} />
+```
+
+| Prop | Type | Description |
+|------|------|-------------|
+| `pageIndex` | `number` | Zero-based index into the registered pages array. |
+
+---
 
 ## Examples
-Simple Form
-```tsx
-import { Form, Honeypot, TextInput } from @webling/sform
 
-<Form
-    onSubmit={handleSubmit}
->
-    <Honeypot />
-    <TextInput id='firstname' label='First Name' required />
-    <TextInput id='lastname' label='Last Name' required />
-    <TextInput id='email' label='Email' />
-</Form>
+### Controlled form state
+
+```tsx
+import { Form, Honeypot, TextInput, Button, useFormState } from '@webling/sform'
+
+export function SignupForm() {
+  const formState = useFormState({ name: '', email: '' })
+
+  return (
+    <Form formState={formState} onSubmit={(e, { csrfHeaders }) => {
+      if (!formState.isDirty) return
+      // formState.values contains the current field values
+      fetch('/api/signup', { method: 'POST', headers: csrfHeaders,
+        body: JSON.stringify(formState.values) })
+    }}>
+      <Honeypot />
+      <TextInput id="name"  label="Name"  required />
+      <TextInput id="email" label="Email" type="email" required />
+      <Button type="submit">Sign up</Button>
+    </Form>
+  )
+}
 ```
 
-Custom Validation
-```tsx
-import { Form, Honeypot, TextInput } from @webling/sform
-import type { FormErrorsConfig } from @webling/sform
+### Validation with errorsConfig
 
-const ERROR_LIST = {
-    firstname: [
-        { label: "exceeds max length (50)", validate: (val) => val.length > 50 }
-    ],
-    lastname: [
-        { label: "exceeds max length (50)", validate: (val) => val.length > 50 }
-    ],
-    email: [
-        { label: "has invalid pattern", validate: (val) => (EMAIL_REGEX as RegExp).test(val) }
-    ]
+```tsx
+import { Form, Honeypot, TextInput, Button, ErrorList } from '@webling/sform'
+import type { FormErrorsConfig } from '@webling/sform'
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+const errorsConfig = {
+  name: [
+    { label: 'Name is required',        validate: (v) => (v ? null : 'Required') },
+    { label: 'Name exceeds 50 chars',   validate: (v) => (typeof v === 'string' && v.length <= 50 ? null : 'Max 50 characters') },
+  ],
+  email: [
+    { label: 'Email is required',       validate: (v) => (v ? null : 'Required') },
+    { label: 'Email format is invalid', validate: (v) => (typeof v === 'string' && EMAIL_RE.test(v) ? null : 'Enter a valid email') },
+  ],
 } satisfies FormErrorsConfig
 
-<Form
-    onSubmit={handleSubmit}
->
-    <Honeypot />
-    <TextInput id='firstname' label='First Name' onChange={handleChange} required />
-    <TextInput id='lastname' label='Last Name' onChange={handleChange} required />
-    <TextInput id='email' label='Email' onChange={handleChange} />
-</Form>
+export function ContactForm() {
+  return (
+    <Form errorsConfig={errorsConfig} inlineMode="blur" onSubmit={handleSubmit}>
+      <ErrorList heading="Fix the following errors:" />
+      <Honeypot />
+      <TextInput id="name"  label="Name"  required />
+      <TextInput id="email" label="Email" type="email" required />
+      <Button type="submit">Send</Button>
+    </Form>
+  )
+}
 ```
 
-Multi-page
+### Option-based inputs with validation utilities
+
 ```tsx
-import { Form, Honeypot, DateInput, TextInput } from @webling/sform
+import {
+  Form, Honeypot, SelectInput, RadioInput, CheckboxInput, Button,
+  useFormState, oneOf, subsetOf, requireAtLeastOne,
+} from '@webling/sform'
+import type { FormErrorsConfig, OptionItem } from '@webling/sform'
 
-<Form
-    onSubmit={handleSubmit}
->
-    <Honeypot />
+const COUNTRY_OPTIONS: OptionItem[] = [
+  { label: 'United States', value: 'us' },
+  { label: 'Canada',        value: 'ca' },
+  { label: 'Mexico',        value: 'mx' },
+]
 
-    <FormPage
-        title="Applicant Information"
-        description="Tell us who you are"
-        className=""
-    >
-        <TextInput id='firstname' label='First Name' required />
-        <TextInput id='lastname' label='Last Name' required />
-        <DateInput id='dob' label='Date of Birth' />
-    </FormPage>
+const PLAN_OPTIONS: OptionItem[] = [
+  { label: 'Monthly', value: 'monthly' },
+  { label: 'Annual',  value: 'annual'  },
+]
 
-    <FormPage
-        title="Contact Information"
-        description="Tell us how to contact you"
-        className=""
-    >
-        <TextInput id='email' label='Email' type='email' />
-        <TextInput id='phone' type='phone' />
-        <SelectInput
-            id='contact-preference'
-            label='Contact Preference'
-            options={[
-                { label: 'Phone', value: 'phone' },
-                { label: 'Email', value: 'email' }
-            ]}
-        />
-    </FormPage>
-</Form>
+const INTEREST_OPTIONS: OptionItem[] = [
+  { label: 'News',    value: 'news'    },
+  { label: 'Updates', value: 'updates' },
+  { label: 'Offers',  value: 'offers'  },
+]
+
+const errorsConfig = {
+  country:   [{ label: 'Country',              validate: oneOf(COUNTRY_OPTIONS) }],
+  plan:      [{ label: 'Plan',                 validate: oneOf(PLAN_OPTIONS) }],
+  interests: [
+    { label: 'Select at least one interest',   validate: requireAtLeastOne() },
+    { label: 'Interest contains invalid value', validate: subsetOf(INTEREST_OPTIONS) },
+  ],
+  terms: [{ label: 'Accept terms to continue', validate: requireAtLeastOne('You must accept the terms') }],
+} satisfies FormErrorsConfig
+
+export function PreferencesForm() {
+  const formState = useFormState()
+
+  return (
+    <Form formState={formState} errorsConfig={errorsConfig} onSubmit={handleSubmit}>
+      <Honeypot />
+      <SelectInput
+        id="country"
+        label="Country"
+        options={COUNTRY_OPTIONS}
+        placeholder="Select a country"
+        required
+      />
+      <RadioInput
+        id="plan"
+        legend="Billing plan"
+        options={PLAN_OPTIONS}
+        required
+      />
+      <CheckboxInput
+        id="interests"
+        legend="Interests"
+        options={INTEREST_OPTIONS}
+      />
+      <CheckboxInput
+        id="terms"
+        label={<>I accept the <a href="/terms">terms of service</a></>}
+        required
+      />
+      <Button type="submit">Continue</Button>
+    </Form>
+  )
+}
 ```
+
+### Multi-page form
+
+```tsx
+import {
+  Form, Honeypot, TextInput, DateInput, SelectInput, Button,
+  FormPageList, FormPage, PageNavButton,
+  ProgressBar, ProgressState,
+  ErrorList, useFormState,
+} from '@webling/sform'
+import type { FormErrorsConfig, OptionItem } from '@webling/sform'
+
+const CONTACT_OPTIONS: OptionItem[] = [
+  { label: 'Email', value: 'email' },
+  { label: 'Phone', value: 'phone' },
+]
+
+const errorsConfig = {
+  firstname: [{ label: 'First name is required', validate: (v) => (v ? null : 'Required') }],
+  lastname:  [{ label: 'Last name is required',  validate: (v) => (v ? null : 'Required') }],
+  email:     [{ label: 'Email is required',       validate: (v) => (v ? null : 'Required') }],
+} satisfies FormErrorsConfig
+
+export function ApplicationForm() {
+  const formState = useFormState()
+
+  return (
+    <Form formState={formState} errorsConfig={errorsConfig} onSubmit={handleSubmit}>
+      <ProgressBar />
+      <ProgressState />
+      <Honeypot />
+
+      <FormPageList>
+        <FormPage pageId="applicant" label="Applicant">
+          <ErrorList heading="Fix these errors before continuing:" />
+          <TextInput id="firstname" label="First name" required />
+          <TextInput id="lastname"  label="Last name"  required />
+          <DateInput id="dob"       label="Date of birth" />
+          <PageNavButton direction="next" />
+        </FormPage>
+
+        <FormPage pageId="contact" label="Contact">
+          <TextInput   id="email"   label="Email"  type="email" required />
+          <TextInput   id="phone"   label="Phone"  type="tel" />
+          <SelectInput
+            id="contact-preference"
+            label="Preferred contact"
+            options={CONTACT_OPTIONS}
+          />
+          <PageNavButton direction="previous" />
+          <Button type="submit">Submit application</Button>
+        </FormPage>
+      </FormPageList>
+    </Form>
+  )
+}
+```
+
+---
 
 ## Contributions
+
 Bug reports and pull requests are welcome. Please open an issue first to discuss any significant changes.
 
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feature/my-feature`)
-3. Commit your changes (`git commit -m 'Add my feature'`)
-4. Push to the branch (`git push origin feature/my-feature`)
-5. Open a pull request
+3. Commit your changes with a descriptive message
+4. Push and open a pull request
+
+### Testing requirements
+
+All pull requests must include tests. The project uses **Vitest** + **React Testing Library**.
+
+```bash
+pnpm test             # run all tests once
+pnpm test:watch       # watch mode
+pnpm test:coverage    # coverage report
+pnpm typecheck        # type-check without running tests
+```
+
+Requirements for new tests:
+
+- **Co-locate** test files with source (`src/hooks/useMyHook.test.ts`, `src/ui/control/MyInput.test.tsx`).
+- **Use real providers.** Wrap components in `<Form>` or `<UserActionsProvider>` via helpers in `test/helpers/renderWithProviders.tsx`. Never mock own context modules.
+- **No trivially-passing tests.** Every test must assert a value that would be wrong if the implementation were broken. Specifically:
+  - "Should not throw" tests must use `expect(() => { ... }).not.toThrow()`, not bare `act(...)` calls with no assertion.
+  - For precedence/fallback tests, include both the positive case (A overrides B) and the inverse (A present but falsy → B must not leak through).
+  - Avoid `typeof` assertions (TypeScript enforces these statically; they add no runtime coverage).
+- **Security invariants** must be explicitly covered:
+  - `decryptTrusted(token, false)` must return `null`. No exceptions.
+  - `isSubmissionSafe` must return `false` on honeypot fill, suspicious activity, or any valued field without a completed interaction.
+  - No real option value may appear as a DOM `value` attribute in any encrypted-option test.
+- **Mocking rules:**
+  - `isTrusted`: use plain object mocks `{ nativeEvent: { isTrusted } }`, not `Object.defineProperty` on real Event instances (jsdom marks it non-configurable).
+  - `crypto.randomUUID`: `vi.spyOn` in `beforeEach`; `vi.restoreAllMocks()` in `afterEach`.
+  - Timers: `vi.useFakeTimers()` with `vi.restoreAllMocks()` after.
+
+---
 
 ## License
+
 MIT

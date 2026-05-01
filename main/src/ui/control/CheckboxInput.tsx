@@ -13,7 +13,6 @@ interface CheckboxSingleProps extends React.InputHTMLAttributes<HTMLInputElement
   options?: never
   legend?: never
   values?: never
-  onGroupChange?: never
   className?: string
   error?: string | null
   multiple?: false
@@ -25,7 +24,7 @@ interface CheckboxGroupProps extends Omit<React.FieldsetHTMLAttributes<HTMLField
   options: OptionItem[]
   // Controlled selected values. Omit for uncontrolled (native HTML checkbox state).
   values?: string[]
-  onGroupChange?: (selected: string[]) => void
+  onChange?: (selected: string[]) => void
   label?: never
   className?: string
   required?: boolean
@@ -102,13 +101,12 @@ function CheckboxGroup({
   legend,
   options,
   values,
-  onGroupChange,
   className,
   required,
   error,
   ...rest
 }: CheckboxGroupProps) {
-  const { onFocus: externalOnFocus, onBlur: externalOnBlur, ...fieldsetRest } = rest
+  const { onFocus: externalOnFocus, onBlur: externalOnBlur, onChange: externalOnChange, ...fieldsetRest } = rest
 
   // Ref used to scope getCheckedValues to this fieldset, avoiding ambiguity with nested fieldsets.
   const fieldsetRef = useRef<HTMLFieldSetElement>(null)
@@ -129,7 +127,7 @@ function CheckboxGroup({
     interaction.handlers.onChange(e as unknown as React.ChangeEvent<HTMLFieldSetElement>)
     const newValues = fieldsetRef.current ? getCheckedValues(fieldsetRef.current) : []
     setFormValue(newValues)
-    onGroupChange?.(newValues)
+    externalOnChange?.(newValues)
   }
 
   const handleBlur: React.FocusEventHandler<HTMLFieldSetElement> = (e) => {
@@ -171,7 +169,6 @@ function CheckboxGroup({
               name={id}
               value={opt.value}
               disabled={opt.disabled}
-              required={required}
               checked={values !== undefined ? values.includes(opt.value) : undefined}
               onChange={handleChange}
             />
@@ -184,14 +181,13 @@ function CheckboxGroup({
   )
 }
 
-
 type MultipleProp = Pick<CheckboxGroupProps, 'options'>
 type SingleProp = Pick<CheckboxSingleProps, 'options'>
 
 /**
  * Renders either a single checkbox or a checkbox group based on the presence of the `options` prop.
  * @param props - If `options` is provided, renders a checkbox group; otherwise, renders a single checkbox.
- * @returns 
+ * @returns A JSX element representing either a single checkbox or a checkbox group.
  */
 export function CheckboxInput<
   T extends SingleProp | MultipleProp,

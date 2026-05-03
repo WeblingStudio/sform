@@ -2,6 +2,7 @@ import React, { useRef } from 'react'
 import { useInteractionCheck } from '../../hooks/useInteractionCheck'
 import { useEncryptedOptions } from '../../hooks/useEncryptedOptions'
 import { useFormField } from '../../hooks/useFormField'
+import { usePageFieldRegistration } from '../../hooks/usePageFieldRegistration'
 import { useUserActionsContext } from '../../context/UserActionsContext'
 import { Options } from './Options'
 import { InlineError } from '../errors/InlineError'
@@ -30,6 +31,7 @@ export function RadioInput({ id, legend, options, className, required, value, on
   const { encryptedOptions, decryptTrusted, encryptToToken } = useEncryptedOptions(options)
   const { fieldError, triggerValidation, setFormValue } = useFormField(id, error)
   const userActionsCtx = useUserActionsContext()
+  usePageFieldRegistration(id)
 
   // Tracks the last real value from a trusted selection — used for blur-time
   // validation so the validator never sees a DOM token.

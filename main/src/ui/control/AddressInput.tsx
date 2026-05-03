@@ -1,5 +1,6 @@
 import React from 'react'
 import { useFormField } from '../../hooks/useFormField'
+import { usePageFieldRegistration } from '../../hooks/usePageFieldRegistration'
 import { InlineError } from '../errors/InlineError'
 import { joinClasses } from '../../utils/class'
 
@@ -17,6 +18,7 @@ interface AddressInputProps extends React.FieldsetHTMLAttributes<HTMLFieldSetEle
 }
 
 export function AddressInput({ id, legend = 'Address', className, required, errors = {}, ...rest }: AddressInputProps) {
+  usePageFieldRegistration(id)
   const streetField  = useFormField(`${id}-street`,  errors.street)
   const street2Field = useFormField(`${id}-street2`, errors.street2)
   const cityField    = useFormField(`${id}-city`,    errors.city)

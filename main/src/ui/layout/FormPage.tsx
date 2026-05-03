@@ -1,5 +1,6 @@
 import { type ReactNode, useLayoutEffect } from 'react'
 import { useFormProgressContext } from '../../context/FormProgressContext'
+import { FormPageProvider } from '../../context/FormPageContext'
 import { joinClasses } from '../../utils/class'
 
 interface FormPageProps {
@@ -22,12 +23,20 @@ export function FormPage({ pageId, label, children, className }: FormPageProps) 
 
   // Outside a <Form> or single page: render unconditionally.
   if (!ctx || ctx.totalPageCount <= 1) {
-    return <div className={joinClasses('sform-page', className)}>{children}</div>
+    return (
+      <FormPageProvider value={pageId}>
+        <div className={joinClasses('sform-page', className)}>{children}</div>
+      </FormPageProvider>
+    )
   }
 
   // Multi-page form: render only if this page is active.
   const pageIndex = ctx.pages.findIndex((p) => p.id === pageId)
   if (pageIndex === -1 || pageIndex !== ctx.currentPageIndex) return null
 
-  return <div className={joinClasses('sform-page', className)}>{children}</div>
+  return (
+    <FormPageProvider value={pageId}>
+      <div className={joinClasses('sform-page', className)}>{children}</div>
+    </FormPageProvider>
+  )
 }

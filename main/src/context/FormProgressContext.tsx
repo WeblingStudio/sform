@@ -15,6 +15,9 @@ export interface FormProgressContextValue {
   prevPage: () => void
   registerPage: (config: PageConfig) => void
   unregisterPage: (id: string) => void
+  // Field-to-page registry — populated by usePageFieldRegistration on component mount.
+  registerFieldOnPage: (fieldId: string, pageId: string) => void
+  getPageIndexForField: (fieldId: string) => number | undefined
 }
 
 const FormProgressContext = createContext<FormProgressContextValue | null>(null)
@@ -30,18 +33,38 @@ export function FormProgressProvider({ children }: FormProgressProviderProps) {
 
   const currentPageIndexRef = useRef(0)
   const furthestPageIndexRef = useRef(0)
+  // Mirrors pages state synchronously so getPageIndexForField is stable ([] deps).
+  const pagesRef = useRef<PageConfig[]>([])
+  const fieldPageMapRef = useRef<Map<string, string>>(new Map())
 
   const totalPageCount = pages.length
 
   const registerPage = useCallback((config: PageConfig) => {
     setPages((prev) => {
       if (prev.some((p) => p.id === config.id)) return prev
-      return [...prev, config]
+      const next = [...prev, config]
+      pagesRef.current = next
+      return next
     })
   }, [])
 
   const unregisterPage = useCallback((id: string) => {
-    setPages((prev) => prev.filter((p) => p.id !== id))
+    setPages((prev) => {
+      const next = prev.filter((p) => p.id !== id)
+      pagesRef.current = next
+      return next
+    })
+  }, [])
+
+  const registerFieldOnPage = useCallback((fieldId: string, pageId: string) => {
+    fieldPageMapRef.current.set(fieldId, pageId)
+  }, [])
+
+  const getPageIndexForField = useCallback((fieldId: string): number | undefined => {
+    const pageId = fieldPageMapRef.current.get(fieldId)
+    if (pageId === undefined) return undefined
+    const index = pagesRef.current.findIndex((p) => p.id === pageId)
+    return index === -1 ? undefined : index
   }, [])
 
   const goToPage = useCallback(
@@ -83,8 +106,10 @@ export function FormProgressProvider({ children }: FormProgressProviderProps) {
       prevPage,
       registerPage,
       unregisterPage,
+      registerFieldOnPage,
+      getPageIndexForField,
     }),
-    [pages, currentPageIndex, furthestPageIndex, totalPageCount, goToPage, nextPage, prevPage, registerPage, unregisterPage]
+    [pages, currentPageIndex, furthestPageIndex, totalPageCount, goToPage, nextPage, prevPage, registerPage, unregisterPage, registerFieldOnPage, getPageIndexForField]
   )
 
   return <FormProgressContext.Provider value={value}>{children}</FormProgressContext.Provider>

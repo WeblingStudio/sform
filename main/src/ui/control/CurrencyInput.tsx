@@ -2,6 +2,7 @@ import React from 'react'
 import { useInteractionCheck } from '../../hooks/useInteractionCheck'
 import { useEntryDuration } from '../../hooks/useEntryDuration'
 import { useFormField } from '../../hooks/useFormField'
+import { usePageFieldRegistration } from '../../hooks/usePageFieldRegistration'
 import { useUserActionsContext } from '../../context/UserActionsContext'
 import { InlineError } from '../errors/InlineError'
 import { joinClasses } from '../../utils/class'
@@ -31,6 +32,7 @@ export function CurrencyInput({
   const duration = useEntryDuration()
   const { fieldError, triggerValidation, setFormValue } = useFormField(id, error)
   const userActionsCtx = useUserActionsContext()
+  usePageFieldRegistration(id)
 
   const ariaLabel = currencyCode ? `${label} (${currencyCode})` : label
 

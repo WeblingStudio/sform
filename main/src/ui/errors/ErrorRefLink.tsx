@@ -1,4 +1,5 @@
 import React from 'react'
+import { useFormProgressContext } from '../../context/FormProgressContext'
 import { joinClasses } from '../../utils/class'
 
 interface ErrorRefLinkProps {
@@ -8,18 +9,25 @@ interface ErrorRefLinkProps {
   // Human-readable error description shown as link text (from ValidationEntry.label).
   label: string
   className?: string
-  // Called before scrolling — gives the parent a chance to navigate to the correct
-  // page in a multi-page form before the target field comes into the DOM.
-  // FUTURE: wired to FormProgressContext to trigger page change automatically.
+  // Called before scrolling — override for external routers (e.g. React Router).
+  // When omitted, navigation is handled automatically via FormProgressContext
+  // if the field was registered by usePageFieldRegistration.
   onNavigate?: () => void | Promise<void>
 }
 
 export function ErrorRefLink({ fieldId, label, className, onNavigate }: ErrorRefLinkProps) {
+  const progressCtx = useFormProgressContext()
+
   const handleClick = async (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault()
 
     if (onNavigate) {
       await onNavigate()
+    } else {
+      const pageIndex = progressCtx?.getPageIndexForField(fieldId)
+      if (pageIndex !== undefined) {
+        progressCtx!.goToPage(pageIndex)
+      }
     }
 
     // Defer scroll + focus to allow any page navigation to complete and the target

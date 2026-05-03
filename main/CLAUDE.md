@@ -68,7 +68,8 @@ Three contexts drive all cross-component state:
   }
   ```
   `FieldAuditEntry` carries `hasCompletedInteraction`, `allTrusted`, `everUntrusted` (sticky), `isSuspiciousEver` (sticky), `changeCount`, `minKeystrokeInterval`, and `lastReportedAt`. The log is bounded at 50 entries — non-suspicious entries are trimmed first; suspicious entries are never dropped.
-- **`FormProgressContext`** — FUTURE. Tracks current page, latest page reached, current node, and percentage complete for multi-page forms.
+- **`FormProgressContext`** ✅ implemented — tracks current page, latest page reached, and percentage complete for multi-page forms. Also maintains a field→page registry (`registerFieldOnPage` / `getPageIndexForField`) populated by `usePageFieldRegistration` on component mount, used by `ErrorRefLink` to auto-navigate.
+- **`FormPageContext`** ✅ implemented — provided by `<FormPage>`, exposes `pageId: string | null` to descendants. Read by `usePageFieldRegistration` to determine which page a field belongs to. Internal — not exported from `index.ts`.
 
 `<Form>` is the context provider root. All other components must be rendered inside it.
 
@@ -154,6 +155,9 @@ Generates a session-unique UUID token for each option value and maintains bidire
 ```
 Used by `SelectInput`, `RadioInput`, and `CheckboxGroup`. `CheckboxGroup` also tracks real selected values in a `realSelectedRef` — DOM reads are avoided entirely since DOM `.value` attributes are tokens after encryption.
 
+#### `usePageFieldRegistration(fieldId)` — all input components
+Registers a field with `FormProgressContext` so `ErrorRefLink` can navigate to the correct page automatically. No-op when called outside a `<FormPage>` or outside a `<Form>`. Returns nothing.
+
 #### `usePreventSpamClicks()` — `Button` only
 First click fires handler and locks. Additional clicks are counted silently.
 ```ts
@@ -232,9 +236,9 @@ interface FormSubmitSecurity {
   - `'submit'` — blur is a no-op; errors appear only after the first submit attempt
   - `'page'` — same as submit for now; FUTURE: `FormProgressContext` will call `validateAll` for current-page fields on navigation
 - Inline errors: sourced from `FormErrorsConfig` via `useFormValidation.validate(fieldId, value, formValues)`. `formValues` is passed from `FormErrorsContext` so cross-field rules have the full current state at blur time.
-- Error list: self-populates from `FormErrorsContext` after the first submit attempt when placed inside a `<Form>`. Pass `errors` prop explicitly only when `onNavigate` callbacks are needed (multi-page forms).
+- Error list: self-populates from `FormErrorsContext` after the first submit attempt when placed inside a `<Form>`. Pass `errors` explicitly only when using an external router for page navigation (to supply `onNavigate` callbacks).
 - `<ErrorList>` uses `role="alert"` (announces on DOM insertion); `<InlineError>` uses `aria-live="polite"` (always in DOM, announces on content change).
-- `<ErrorRefLink>` scroll+focus uses `requestAnimationFrame` to wait for any page navigation before locating the target field via `document.getElementById(fieldId)`.
+- `<ErrorRefLink>` navigates to the correct page automatically via `FormProgressContext.getPageIndexForField` when the field was registered by `usePageFieldRegistration`. Pass `onNavigate` to override with external router navigation (e.g. React Router). After navigation, scroll+focus is deferred via `requestAnimationFrame`.
 - Submission is suppressed if `FormErrorsContext` contains any errors or if any security check fails.
 - **CheckboxSingle** stores form state as `'true'` (checked) or `''` (unchecked) — not a boolean. Validation rules check for `'true'`.
 - **CheckboxGroup** stores form state as `string[]` of real (decrypted) selected values. `required` must **not** be placed on individual checkbox inputs — on a checkbox it means that specific input must always be checked, not "at least one". Use `aria-required` on the fieldset and enforce the constraint via a `ValidationFn`.
@@ -253,6 +257,7 @@ interface FormSubmitSecurity {
 - `id` is required on every input component — it is the field key in form state, the label association, and the error anchor target.
 - `required` is **not** a valid `<fieldset>` attribute — `RadioInput`, `AddressInput`, and `CheckboxGroup` destructure it from props and apply `aria-required` on the fieldset; inner inputs get `required` only where semantically correct (radio buttons, not checkboxes).
 - Styles are **vanilla CSS only**. Never use `!important`. All components accept a `className` prop that appends to the component's own class.
+- Every input component must call `usePageFieldRegistration(id)` so `ErrorRefLink` can auto-navigate to the correct page. `AddressInput` calls it once per sub-field (`${id}-street`, `${id}-city`, etc.). The failure mode for omitting this call is graceful — the error link still works, it just won't navigate to the right page first.
 
 ### Event handler composition pattern
 

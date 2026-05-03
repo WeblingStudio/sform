@@ -2,6 +2,7 @@ import React, { useRef } from 'react'
 import { useInteractionCheck } from '../../hooks/useInteractionCheck'
 import { useEncryptedOptions } from '../../hooks/useEncryptedOptions'
 import { useFormField } from '../../hooks/useFormField'
+import { usePageFieldRegistration } from '../../hooks/usePageFieldRegistration'
 import { useUserActionsContext } from '../../context/UserActionsContext'
 import { InlineError } from '../errors/InlineError'
 import { joinClasses } from '../../utils/class'
@@ -45,6 +46,7 @@ function CheckboxSingle({
   const interaction = useInteractionCheck()
   const { fieldError, triggerValidation, setFormValue } = useFormField(id, error)
   const userActionsCtx = useUserActionsContext()
+  usePageFieldRegistration(id)
 
   const handleFocus: React.FocusEventHandler<HTMLInputElement> = (e) => {
     interaction.handlers.onFocus(e)
@@ -108,6 +110,7 @@ function CheckboxGroup({
   const { encryptedOptions, decryptTrusted } = useEncryptedOptions(options)
   const { fieldError, triggerValidation, setFormValue } = useFormField(id, error)
   const userActionsCtx = useUserActionsContext()
+  usePageFieldRegistration(id)
 
   // Tracks real selected values from trusted interactions. DOM reads are avoided
   // entirely since checked input values are opaque tokens post-encryption.

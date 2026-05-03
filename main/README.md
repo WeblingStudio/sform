@@ -529,22 +529,22 @@ import {
 } from '@webling/sform'
 import type { FormErrorsConfig, OptionItem } from '@webling/sform'
 
-const COUNTRY_OPTIONS: OptionItem[] = [
+const COUNTRY_OPTIONS = [
   { label: 'United States', value: 'us' },
   { label: 'Canada',        value: 'ca' },
   { label: 'Mexico',        value: 'mx' },
-]
+] satisfies OptionItem[]
 
-const PLAN_OPTIONS: OptionItem[] = [
+const PLAN_OPTIONS = [
   { label: 'Monthly', value: 'monthly' },
   { label: 'Annual',  value: 'annual'  },
-]
+] satisfies OptionItem[]
 
-const INTEREST_OPTIONS: OptionItem[] = [
+const INTEREST_OPTIONS = [
   { label: 'News',    value: 'news'    },
   { label: 'Updates', value: 'updates' },
   { label: 'Offers',  value: 'offers'  },
-]
+] satisfies OptionItem[]
 
 const errorsConfig = {
   country:   [{ label: 'Country',              validate: oneOf(COUNTRY_OPTIONS) }],

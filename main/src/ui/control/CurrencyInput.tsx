@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useInteractionCheck } from '../../hooks/useInteractionCheck'
 import { useEntryDuration } from '../../hooks/useEntryDuration'
 import { useFormField } from '../../hooks/useFormField'
@@ -61,9 +61,9 @@ export function CurrencyInput({
   const userActionsCtx = useUserActionsContext()
   usePageFieldRegistration(id)
 
-  const isEditingRef = React.useRef(false)
+  const isEditingRef = useRef(false)
 
-  const [displayText, setDisplayText] = React.useState<string>(() => {
+  const [displayText, setDisplayText] = useState<string>(() => {
     const initial = controlledValue ?? defaultValue
     if (initial == null) return ''
     const num = parseFloat(String(Array.isArray(initial) ? initial[0] : initial))
@@ -72,7 +72,7 @@ export function CurrencyInput({
 
   // Sync display when the controlled value changes from outside (e.g. form reset).
   // Skipped while the user is actively editing to avoid clobbering their input.
-  React.useEffect(() => {
+  useEffect(() => {
     if (isEditingRef.current || controlledValue == null) return
     const num = typeof controlledValue === 'number'
       ? controlledValue

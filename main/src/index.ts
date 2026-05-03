@@ -36,6 +36,13 @@ export { PageNavButton } from './ui/layout/PageNavButton'
 // Validation utilities
 export { oneOf, subsetOf, requireAtLeastOne } from './utils/validation'
 
+// Date utilities
+export { toISODateString, parseDateValue, isInDateRange } from './utils/date'
+export type { DateValues } from './utils/date'
+
+// Currency utilities
+export type { CurrencyValues } from './utils/currency'
+
 // Types
 export type { FormValues, OptionItem, ValidationFn, ValidationEntry, FormErrorsConfig, PageConfig } from './types'
 export type { InlineMode } from './context/FormErrorsContext'

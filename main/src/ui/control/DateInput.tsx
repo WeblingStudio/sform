@@ -6,17 +6,55 @@ import { usePageFieldRegistration } from '../../hooks/usePageFieldRegistration'
 import { useUserActionsContext } from '../../context/UserActionsContext'
 import { InlineError } from '../errors/InlineError'
 import { joinClasses } from '../../utils/class'
+import { toISODateString, computeDateValues } from '../../utils/date'
+import type { DateValues } from '../../utils/date'
+
+export type { DateValues }
 
 interface DateInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   id: string
   label: string
   className?: string
   error?: string | null
-  // type defaults to 'date'; pass 'datetime-local', 'time', 'month', 'week' as needed
+  // type defaults to 'date'. minDate/maxDate/onDateChange are designed for type="date".
+  // type: 'date' | 'datetime-local' | 'time' | 'month' | 'week'
+  // Convenience props — accept a Date object or an ISO string ("YYYY-MM-DD").
+  // Take precedence over the standard min/max string attributes if both are provided.
+  minDate?: Date | string
+  maxDate?: Date | string
+  // Called on every change with the parsed date and range-validity flag.
+  // Return value is ignored — date inputs need no display-text override.
+  onDateChange?: (values: DateValues) => void
 }
 
-export function DateInput({ id, label, className, required, error, type = 'date', ...rest }: DateInputProps) {
-  const { onChange: externalOnChange, onFocus: externalOnFocus, onBlur: externalOnBlur, ...inputRest } = rest
+export function DateInput({
+  id,
+  label,
+  className,
+  required,
+  error,
+  type = 'date',
+  minDate,
+  maxDate,
+  onDateChange,
+  ...rest
+}: DateInputProps) {
+  const {
+    onChange: externalOnChange,
+    onFocus: externalOnFocus,
+    onBlur: externalOnBlur,
+    min: minAttr,
+    max: maxAttr,
+    ...inputRest
+  } = rest
+
+  // minDate/maxDate take precedence over raw min/max string attrs.
+  // min/max are typed as number | string in InputHTMLAttributes — coerce to string
+  // since date input constraints are always "YYYY-MM-DD" strings.
+  const effectiveMin = minDate != null ? toISODateString(minDate)
+    : minAttr != null ? String(minAttr) : undefined
+  const effectiveMax = maxDate != null ? toISODateString(maxDate)
+    : maxAttr != null ? String(maxAttr) : undefined
 
   const interaction = useInteractionCheck()
   const duration = useEntryDuration()
@@ -33,7 +71,12 @@ export function DateInput({ id, label, className, required, error, type = 'date'
   const handleChange: React.ChangeEventHandler<HTMLInputElement> = (e) => {
     interaction.handlers.onChange(e)
     duration.handlers.onChange(e)
-    setFormValue(e.currentTarget.value)
+
+    const rawValue = e.currentTarget.value
+    const values = computeDateValues(rawValue, effectiveMin, effectiveMax)
+
+    setFormValue(rawValue)
+    onDateChange?.(values)
     externalOnChange?.(e)
   }
 
@@ -61,6 +104,8 @@ export function DateInput({ id, label, className, required, error, type = 'date'
         required={required}
         aria-required={required}
         aria-describedby={`${id}-error`}
+        min={effectiveMin}
+        max={effectiveMax}
         onFocus={handleFocus}
         onChange={handleChange}
         onBlur={handleBlur}

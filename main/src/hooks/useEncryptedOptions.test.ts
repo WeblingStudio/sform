@@ -39,21 +39,21 @@ describe('useEncryptedOptions', () => {
     it('preserves label and disabled flag — only value is replaced', () => {
       const opts: OptionItem[] = [{ label: 'Apple', value: 'apple', disabled: true }]
       const { result } = renderHook(() => useEncryptedOptions(opts))
-      expect(result.current.encryptedOptions[0].label).toBe('Apple')
-      expect(result.current.encryptedOptions[0].disabled).toBe(true)
+      expect(result.current.encryptedOptions[0]?.label).toBe('Apple')
+      expect(result.current.encryptedOptions[0]?.disabled).toBe(true)
     })
   })
 
   describe('decryptTrusted', () => {
     it('returns the real value when isTrusted is true', () => {
       const { result } = renderHook(() => useEncryptedOptions(OPTIONS))
-      const token = result.current.encryptedOptions[0].value
+      const token = result.current.encryptedOptions[0]?.value ?? ''
       expect(result.current.decryptTrusted(token, true)).toBe('apple')
     })
 
     it('returns null when isTrusted is false — security invariant, never negotiable', () => {
       const { result } = renderHook(() => useEncryptedOptions(OPTIONS))
-      const token = result.current.encryptedOptions[0].value
+      const token = result.current.encryptedOptions[0]?.value ?? ''
       expect(result.current.decryptTrusted(token, false)).toBeNull()
     })
 
@@ -70,7 +70,7 @@ describe('useEncryptedOptions', () => {
       expect(token).not.toBeNull()
       expect(UUID_REGEX.test(token!)).toBe(true)
       // Token returned matches what encryptedOptions has
-      expect(token).toBe(result.current.encryptedOptions[0].value)
+      expect(token).toBe(result.current.encryptedOptions[0]?.value)
     })
 
     it('returns null for a real value not present in current options', () => {
@@ -104,8 +104,8 @@ describe('useEncryptedOptions', () => {
 
     it('assigns deterministic tokens when randomUUID is mocked', () => {
       const { result } = renderHook(() => useEncryptedOptions(OPTIONS))
-      expect(result.current.encryptedOptions[0].value).toBe('00000000-0000-0000-0000-000000000001')
-      expect(result.current.encryptedOptions[1].value).toBe('00000000-0000-0000-0000-000000000002')
+      expect(result.current.encryptedOptions[0]?.value).toBe('00000000-0000-0000-0000-000000000001')
+      expect(result.current.encryptedOptions[1]?.value).toBe('00000000-0000-0000-0000-000000000002')
     })
 
     it('does not call randomUUID again on re-render (tokens cached in ref)', () => {

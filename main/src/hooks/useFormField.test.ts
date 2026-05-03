@@ -25,7 +25,7 @@ function makeCtxValue(overrides: Partial<FormErrorsContextValue> = {}): FormErro
 
 function makeWrapper(ctx: FormErrorsContextValue) {
   return function Wrapper({ children }: { children: React.ReactNode }) {
-    return React.createElement(FormErrorsProvider, { value: ctx }, children)
+    return React.createElement(FormErrorsProvider, { value: ctx, children })
   }
 }
 

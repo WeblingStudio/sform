@@ -6,6 +6,16 @@ import { usePageFieldRegistration } from '../../hooks/usePageFieldRegistration'
 import { useUserActionsContext } from '../../context/UserActionsContext'
 import { InlineError } from '../errors/InlineError'
 import { joinClasses } from '../../utils/class'
+import {
+  sanitizeCurrencyInput,
+  parseCurrencyValue,
+  formatCurrencyDisplay,
+  stripCurrencyFormatting,
+  computeCurrencyValues,
+} from '../../utils/currency'
+import type { CurrencyValues } from '../../utils/currency'
+
+export type { CurrencyValues }
 
 interface CurrencyInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   id: string
@@ -14,6 +24,11 @@ interface CurrencyInputProps extends React.InputHTMLAttributes<HTMLInputElement>
   currencySymbol?: string
   currencyCode?: string
   error?: string | null
+  allowNegative?: boolean
+  wholeDollarsOnly?: boolean
+  // Called on every sanitized change and after blur formatting. Return a string
+  // to override what the input displays; return void to accept the default.
+  onCurrencyChange?: (values: CurrencyValues) => string | void
 }
 
 export function CurrencyInput({
@@ -24,9 +39,21 @@ export function CurrencyInput({
   currencySymbol = '$',
   currencyCode,
   error,
+  allowNegative = false,
+  wholeDollarsOnly = false,
+  onCurrencyChange,
   ...rest
 }: CurrencyInputProps) {
-  const { onChange: externalOnChange, onFocus: externalOnFocus, onBlur: externalOnBlur, ...inputRest } = rest
+  const {
+    onChange: externalOnChange,
+    onFocus: externalOnFocus,
+    onBlur: externalOnBlur,
+    value: controlledValue,
+    defaultValue,
+    ...inputRest
+  } = rest
+
+  const formatOpts = { allowNegative, wholeDollarsOnly }
 
   const interaction = useInteractionCheck()
   const duration = useEntryDuration()
@@ -34,25 +61,69 @@ export function CurrencyInput({
   const userActionsCtx = useUserActionsContext()
   usePageFieldRegistration(id)
 
+  const isEditingRef = React.useRef(false)
+
+  const [displayText, setDisplayText] = React.useState<string>(() => {
+    const initial = controlledValue ?? defaultValue
+    if (initial == null) return ''
+    const num = parseFloat(String(Array.isArray(initial) ? initial[0] : initial))
+    return isNaN(num) ? '' : formatCurrencyDisplay(num, formatOpts)
+  })
+
+  // Sync display when the controlled value changes from outside (e.g. form reset).
+  // Skipped while the user is actively editing to avoid clobbering their input.
+  React.useEffect(() => {
+    if (isEditingRef.current || controlledValue == null) return
+    const num = typeof controlledValue === 'number'
+      ? controlledValue
+      : parseFloat(String(controlledValue))
+    setDisplayText(isNaN(num) ? '' : formatCurrencyDisplay(num, formatOpts))
+    // formatOpts members are stable scalars; controlledValue drives the sync
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [controlledValue, allowNegative, wholeDollarsOnly])
+
   const ariaLabel = currencyCode ? `${label} (${currencyCode})` : label
 
   const handleFocus: React.FocusEventHandler<HTMLInputElement> = (e) => {
+    isEditingRef.current = true
     interaction.handlers.onFocus(e)
     duration.handlers.onFocus(e)
+    // Strip comma grouping so the user edits a plain number
+    setDisplayText((prev) => stripCurrencyFormatting(prev))
     externalOnFocus?.(e)
   }
 
   const handleChange: React.ChangeEventHandler<HTMLInputElement> = (e) => {
     interaction.handlers.onChange(e)
     duration.handlers.onChange(e)
-    setFormValue(e.currentTarget.value)
+
+    const sanitized = sanitizeCurrencyInput(e.currentTarget.value, formatOpts)
+    const values = computeCurrencyValues(sanitized, formatOpts)
+
+    const overwrite = onCurrencyChange?.(values)
+    const nextText = typeof overwrite === 'string' ? overwrite : sanitized
+
+    setDisplayText(nextText)
+    setFormValue(values.numericValue)
     externalOnChange?.(e)
   }
 
   const handleBlur: React.FocusEventHandler<HTMLInputElement> = (e) => {
+    isEditingRef.current = false
     interaction.handlers.onBlur(e)
     duration.handlers.onBlur(e)
-    triggerValidation(e.currentTarget.value)
+
+    const numericValue = parseCurrencyValue(displayText)
+    const formatted = numericValue !== null ? formatCurrencyDisplay(numericValue, formatOpts) : ''
+    const values: CurrencyValues = { rawText: formatted, displayValue: formatted, numericValue }
+
+    const overwrite = onCurrencyChange?.(values)
+    const nextText = typeof overwrite === 'string' ? overwrite : formatted
+
+    setDisplayText(nextText)
+    setFormValue(numericValue)
+    triggerValidation(numericValue)
+
     userActionsCtx?.reportFieldActivity(
       id,
       { hasCompletedInteraction: interaction.hasCompletedInteraction, allTrusted: interaction.allTrusted },
@@ -81,6 +152,7 @@ export function CurrencyInput({
           aria-required={required}
           aria-label={ariaLabel}
           aria-describedby={`${id}-error`}
+          value={displayText}
           onFocus={handleFocus}
           onChange={handleChange}
           onBlur={handleBlur}

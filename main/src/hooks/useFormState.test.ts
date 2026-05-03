@@ -83,4 +83,100 @@ describe('useFormState', () => {
     expect(result.current.values).toEqual({})
     expect(result.current.isDirty).toBe(false)
   })
+
+  describe('commit', () => {
+    it('is exposed on the return value', () => {
+      const { result } = renderHook(() => useFormState())
+      expect(typeof result.current.commit).toBe('function')
+    })
+
+    it('populates form values with the committed baseline', () => {
+      const { result } = renderHook(() => useFormState())
+      act(() => result.current.commit({ name: 'Alice', email: 'alice@example.com' }))
+      expect(result.current.values).toEqual({ name: 'Alice', email: 'alice@example.com' })
+    })
+
+    it('isDirty is false immediately after commit, even when baseline differs from mount values', () => {
+      const { result } = renderHook(() => useFormState({ name: '' }))
+      act(() => result.current.commit({ name: 'Alice' }))
+      expect(result.current.isDirty).toBe(false)
+    })
+
+    it('isDirty becomes true after editing a field relative to committed baseline', () => {
+      const { result } = renderHook(() => useFormState())
+      act(() => result.current.commit({ name: 'Alice' }))
+      act(() => result.current.setValue('name', 'Bob'))
+      expect(result.current.isDirty).toBe(true)
+    })
+
+    it('isDirty is false when a field is edited back to the committed value', () => {
+      const { result } = renderHook(() => useFormState())
+      act(() => result.current.commit({ name: 'Alice' }))
+      act(() => result.current.setValue('name', 'Bob'))
+      act(() => result.current.setValue('name', 'Alice'))
+      expect(result.current.isDirty).toBe(false)
+    })
+
+    it('reset() after commit returns to committed values, not original mount values', () => {
+      const { result } = renderHook(() => useFormState({ name: 'Mount' }))
+      act(() => result.current.commit({ name: 'Committed' }))
+      act(() => result.current.setValue('name', 'Edited') )
+      act(() => result.current.reset())
+      expect(result.current.values.name).toBe('Committed')
+    })
+
+    it('reset() after commit leaves isDirty false', () => {
+      const { result } = renderHook(() => useFormState({ name: 'Mount' }))
+      act(() => result.current.commit({ name: 'Committed' }))
+      act(() => result.current.setValue('name', 'Edited'))
+      act(() => result.current.reset())
+      expect(result.current.isDirty).toBe(false)
+    })
+
+    it('reset(toValues) after commit sets dirty relative to committed baseline, not toValues', () => {
+      const { result } = renderHook(() => useFormState())
+      act(() => result.current.commit({ name: 'Committed' }))
+      act(() => result.current.reset({ name: 'Override' }))
+      // values are Override, but baseline is still Committed → dirty
+      expect(result.current.values.name).toBe('Override')
+      expect(result.current.isDirty).toBe(true)
+    })
+
+    it('completely replaces form state — keys not in newBaseline are removed', () => {
+      const { result } = renderHook(() => useFormState({ name: 'Alice', age: '30' }))
+      act(() => result.current.commit({ name: 'Bob' }))
+      expect(result.current.values.name).toBe('Bob')
+      expect('age' in result.current.values).toBe(false)
+    })
+
+    it('second commit supersedes the first as the new baseline', () => {
+      const { result } = renderHook(() => useFormState())
+      act(() => result.current.commit({ name: 'First' }))
+      act(() => result.current.commit({ name: 'Second' }))
+      act(() => result.current.setValue('name', 'Edited'))
+      act(() => result.current.reset())
+      expect(result.current.values.name).toBe('Second')
+    })
+
+    it('second commit makes isDirty false even if values differ from the first commit', () => {
+      const { result } = renderHook(() => useFormState())
+      act(() => result.current.commit({ name: 'First' }))
+      act(() => result.current.commit({ name: 'Second' }))
+      expect(result.current.isDirty).toBe(false)
+    })
+
+    it('commit with empty object clears all form values and establishes empty baseline', () => {
+      const { result } = renderHook(() => useFormState({ name: 'Alice', email: 'alice@example.com' }))
+      act(() => result.current.commit({}))
+      expect(result.current.values).toEqual({})
+      expect(result.current.isDirty).toBe(false)
+    })
+
+    it('adding a new key after commit makes isDirty true', () => {
+      const { result } = renderHook(() => useFormState())
+      act(() => result.current.commit({ name: 'Alice' }))
+      act(() => result.current.setValue('newField', 'value'))
+      expect(result.current.isDirty).toBe(true)
+    })
+  })
 })

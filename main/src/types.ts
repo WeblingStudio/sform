@@ -14,7 +14,7 @@ export type ValidationFn = (value: unknown, formValues: FormValues) => string | 
 export interface ValidationEntry {
   label: string
   validate: ValidationFn
-}  
+}
 
 export type FormErrorsConfig = Readonly<Record<string, ValidationEntry[]>>
 

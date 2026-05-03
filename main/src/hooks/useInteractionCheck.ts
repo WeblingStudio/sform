@@ -37,7 +37,7 @@ export function useInteractionCheck<T extends HTMLElement = HTMLInputElement>():
   const [allTrusted, setAllTrusted] = useState(true)
 
   // Handlers close only over refs (stable) and state setters (stable)
-  // Empty dep arrays are correct 
+  // Empty dep arrays are correct
   const onFocus = useCallback<React.FocusEventHandler<T>>((e) => {
     hasTrustedFocus.current = e.nativeEvent.isTrusted
     hasTrustedChange.current = false

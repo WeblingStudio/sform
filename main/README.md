@@ -52,7 +52,7 @@ Components are drop-in replacements for standard HTML inputs. The security check
 
 **State management**
 - Uncontrolled by default (falls back to `FormData` on submit)
-- Opt-in controlled state via `useFormState` (tracks values, `isDirty`, and supports `reset`)
+- Opt-in controlled state via `useFormState` (tracks values, `isDirty`, and supports `reset` and `commit`)
 
 **Layout & UX**
 - Multi-page form support with `FormPage`, `FormPageList`, and `PageNavButton`
@@ -146,12 +146,34 @@ const formState = useFormState({ name: '', email: '' })
 // formState.values        -- current field values
 // formState.setValue      -- update a single field
 // formState.setValues     -- batch-load (e.g. from server)
-// formState.reset()       -- reset to initial values
+// formState.reset()       -- reset to initial values (or last commit)
 // formState.reset(vals)   -- reset to specific values
-// formState.isDirty       -- true if any value differs from initial
+// formState.commit(vals)  -- set new values and redefine the dirty baseline
+// formState.isDirty       -- true if any value differs from initial (or last commit)
 ```
 
 `initialValues` is captured once at mount. Passing a new object reference on re-render does not change the dirty baseline.
+
+#### Async-loaded data and `commit`
+
+When form values are fetched after mount, call `commit` once the data arrives. It both populates the form and redefines what `isDirty` and `reset()` compare against So the user sees a clean form, and cancelling returns to the fetched values rather than the empty initial state.
+
+```tsx
+const formState = useFormState()
+
+useEffect(() => {
+  fetchProfile().then((data) => {
+    formState.commit({ name: data.name, email: data.email })
+  })
+}, [])
+
+// After commit:
+// formState.isDirty        → false (fetched values are the new baseline)
+// formState.reset()        → restores fetched values, not {}
+// formState.isDirty        → false after reset
+```
+
+> Note: `commit` replaces the **entire form state**. Any key not present in the new baseline is removed. Use `setValues` instead if you only want to merge new keys without affecting `isDirty` or `reset` behaviour.
 
 ---
 

@@ -99,9 +99,10 @@ Manages controlled form state. Pass the result to `<Form formState={...}>` to en
   setValues: (newValues: FormValues) => void    // batch-load saved or server-provided content
   reset: (toValues?: FormValues) => void        // reset to initial values, or to provided values
   isDirty: boolean                              // true if any value differs from initial
+  commit: (newBaseline: FormValues) => void     // overwrite initial values (e.g. load fetched values)
 }
 ```
-`initialValues` is captured in a `useRef` at mount so `isDirty` is stable regardless of inline object literals in the parent render. `isDirty` uses a union-of-keys check — keys added by conditional fields that get filled by the user count as dirty (intentional; conditional fields do not need zero-value declarations). When `formState` is absent from `<Form>`, submit falls back to `FormData`.
+`initialValues` is captured in a `useRef` at mount so `isDirty` is stable regardless of inline object literals in the parent render. `isDirty` uses a union-of-keys check — keys added by conditional fields that get filled by the user count as dirty (intentional; conditional fields do not need zero-value declarations). When `formState` is absent from `<Form>`, submit falls back to `FormData`. `commit` will force `reset` and `isDirty` to use `newBaseline` values.
 
 #### `useFormField(fieldId, propError?)` — all input components
 Adapter between `FormErrorsContext` and individual input components. Returns `null` from all methods when used outside a `<Form>`.

@@ -26,6 +26,7 @@ Components are drop-in replacements for standard HTML inputs. The security check
   - [Validation with errorsConfig](#validation-with-errorsconfig)
   - [Option-based inputs with validation utilities](#option-based-inputs-with-validation-utilities)
   - [Multi-page form](#multi-page-form)
+  - [Layout with sections, columns, and conditional content](#layout-with-sections-columns-and-conditional-content)
 - [Contributions](#contributions)
 - [License](#license)
 
@@ -57,6 +58,7 @@ Components are drop-in replacements for standard HTML inputs. The security check
 **Layout & UX**
 - Multi-page form support with `FormPage`, `FormPageList`, and `PageNavButton`
 - Visual progress bar (`ProgressBar`) and step indicator (`ProgressState`)
+- Field grouping with `FormSection`, multi-column layout with `FormColumns`, and conditional rendering with `ConditionalSection`
 - Full TypeScript support with exported prop types
 
 ---
@@ -447,6 +449,67 @@ Pre-styled next/previous button wired to `FormProgressContext`.
 | `direction` | `'next' \| 'previous'` | — | Required. Drives `FormProgressContext` navigation and default label/variant. |
 | `variant` | `'primary' \| 'secondary' \| 'ghost'` | `'primary'` for next, `'secondary'` for previous | Visual style. |
 
+#### FormSection
+
+Groups related fields under an optional visible heading. Renders a `<section>` element (not a `<fieldset>`) so it is a layout grouping rather than a control grouping.
+
+```tsx
+<FormSection heading="Personal details" description="As they appear on your ID.">
+  <TextInput id="firstname" label="First name" required />
+  <TextInput id="lastname"  label="Last name"  required />
+</FormSection>
+```
+
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `heading` | `string` | — | Optional visible heading. |
+| `description` | `string` | — | Optional paragraph beneath the heading. |
+| `headingLevel` | `2 \| 3 \| 4` | `2` | HTML heading tag level (`h2`, `h3`, or `h4`). |
+
+#### FormColumns
+
+Lays out its children in a CSS grid with equal-width columns. Stack multiple `FormColumns` inside a `FormSection` to create multiple rows.
+
+```tsx
+<FormSection heading="Address">
+  <FormColumns columns={3}>
+    <TextInput id="city"    label="City"  required />
+    <SelectInput id="state" label="State" options={stateOptions} required />
+    <TextInput id="zip"     label="ZIP"   required />
+  </FormColumns>
+  <FormColumns>
+    <TextInput id="country" label="Country" required />
+    <TextInput id="region"  label="Region" />
+  </FormColumns>
+</FormSection>
+```
+
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `columns` | `2 \| 3 \| 4` | `2` | Number of equal-width columns. |
+
+#### ConditionalSection
+
+Mounts or unmounts its children based on a condition. When hidden, children are removed from the DOM entirely — hidden fields do not participate in validation or submission.
+
+```tsx
+// Boolean prop
+<ConditionalSection visible={formState.values.hasSpouse === 'true'}>
+  <TextInput id="spouse-name" label="Spouse name" required />
+</ConditionalSection>
+
+// Predicate function (evaluated at render time)
+<ConditionalSection visible={() => formState.values.country === 'us'}>
+  <TextInput id="ssn" label="Social security number" required />
+</ConditionalSection>
+```
+
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `visible` | `boolean \| (() => boolean)` | — | Required. Controls whether children are mounted. Accepts a boolean or a zero-argument predicate. |
+
+> Values from fields inside a `ConditionalSection` remain in `useFormState` after the section unmounts. Call `formState.reset()` or `formState.setValues()` if you need to clear them when the section hides.
+
 ---
 
 ### Progress components
@@ -665,6 +728,60 @@ export function ApplicationForm() {
           <Button type="submit">Submit application</Button>
         </FormPage>
       </FormPageList>
+    </Form>
+  )
+}
+```
+
+### Layout with sections, columns, and conditional content
+
+```tsx
+import {
+  Form, Honeypot, TextInput, RadioInput, CheckboxInput, Button,
+  FormSection, FormColumns, ConditionalSection,
+  useFormState, requireAtLeastOne, oneOf,
+} from '@webling/sform'
+import type { FormErrorsConfig, OptionItem } from '@webling/sform'
+
+const EMPLOYMENT_OPTIONS: OptionItem[] = [
+  { label: 'Employed',   value: 'employed'   },
+  { label: 'Self-employed', value: 'self'    },
+  { label: 'Unemployed', value: 'unemployed' },
+]
+
+const errorsConfig = {
+  firstname:   [{ label: 'First name is required', validate: (v) => (v ? null : 'Required') }],
+  lastname:    [{ label: 'Last name is required',  validate: (v) => (v ? null : 'Required') }],
+  employment:  [{ label: 'Employment status is required', validate: oneOf(EMPLOYMENT_OPTIONS) }],
+  'employer':  [{ label: 'Employer name is required',     validate: (v) => (v ? null : 'Required') }],
+  terms:       [{ label: 'You must accept the terms',     validate: requireAtLeastOne() }],
+} satisfies FormErrorsConfig
+
+export function ApplicationForm() {
+  const formState = useFormState()
+  const isEmployed = ['employed', 'self'].includes(formState.values.employment as string)
+
+  return (
+    <Form formState={formState} errorsConfig={errorsConfig} onSubmit={handleSubmit}>
+      <Honeypot />
+
+      <FormSection heading="Personal details">
+        <FormColumns columns={2}>
+          <TextInput id="firstname" label="First name" required />
+          <TextInput id="lastname"  label="Last name"  required />
+        </FormColumns>
+        <TextInput id="email" label="Email" type="email" required />
+      </FormSection>
+
+      <FormSection heading="Employment">
+        <RadioInput id="employment" legend="Employment status" options={EMPLOYMENT_OPTIONS} required />
+        <ConditionalSection visible={isEmployed}>
+          <TextInput id="employer" label="Employer name" required />
+        </ConditionalSection>
+      </FormSection>
+
+      <CheckboxInput id="terms" label="I accept the terms of service" required />
+      <Button type="submit">Submit</Button>
     </Form>
   )
 }

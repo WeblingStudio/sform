@@ -35,6 +35,8 @@ export { PageNavButton } from './ui/layout/PageNavButton'
 export { FormSection } from './ui/layout/FormSection'
 export { FormColumns } from './ui/layout/FormColumns'
 export { ConditionalSection } from './ui/layout/ConditionalSection'
+export { NestedForm } from './ui/layout/NestedForm'
+export type { NestedItemBase } from './ui/layout/NestedForm'
 
 // Validation utilities
 export { oneOf, subsetOf, requireAtLeastOne } from './utils/validation'

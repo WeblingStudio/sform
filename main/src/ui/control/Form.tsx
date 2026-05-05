@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { useFormValidation } from '../../hooks/useFormValidation'
 import { useSecureSubmit } from '../../hooks/useSecureSubmit'
 import { FormErrorsProvider } from '../../context/FormErrorsContext'
@@ -70,6 +70,16 @@ function FormCore<T extends FormValues>({
     csrfToken,
     getBaselineValues: formState?.getBaselineValues,
   })
+
+  // When reset() is called on formState, clear all validation errors and the
+  // submission flag so the form returns to its pre-submission state.
+  useEffect(() => {
+    if (formState?.resetVersion) {
+      validation.clearAll()
+      setHasSubmitted(false)
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formState?.resetVersion])
 
   const formValues = formState?.values ?? EMPTY_FORM_VALUES
   const setFormValue = formState?.setValue ?? NOOP_SET_VALUE

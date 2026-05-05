@@ -13,12 +13,21 @@ describe('usePreventSpamClicks', () => {
     expect(result.current.clickCount).toBe(0)
   })
 
-  it('first click fires the handler and locks', () => {
+  it('first click fires the handler and locks when lock=true', () => {
+    const { result } = renderHook(() => usePreventSpamClicks())
+    const handler = vi.fn()
+    act(() => { result.current.onClickWrapper(handler, true)(makeMouseEvent()) })
+    expect(handler).toHaveBeenCalledTimes(1)
+    expect(result.current.isLocked).toBe(true)
+    expect(result.current.clickCount).toBe(1)
+  })
+
+  it('first click fires the handler but does not lock by default', () => {
     const { result } = renderHook(() => usePreventSpamClicks())
     const handler = vi.fn()
     act(() => { result.current.onClickWrapper(handler)(makeMouseEvent()) })
     expect(handler).toHaveBeenCalledTimes(1)
-    expect(result.current.isLocked).toBe(true)
+    expect(result.current.isLocked).toBe(false)
     expect(result.current.clickCount).toBe(1)
   })
 
@@ -45,14 +54,14 @@ describe('usePreventSpamClicks', () => {
 
   it('works without a handler (no-op, no throw)', () => {
     const { result } = renderHook(() => usePreventSpamClicks())
-    act(() => { result.current.onClickWrapper()(makeMouseEvent()) })
-    expect(result.current.isLocked).toBe(true)
+    expect(() => { act(() => { result.current.onClickWrapper()(makeMouseEvent()) }) }).not.toThrow()
+    expect(result.current.clickCount).toBe(1)
   })
 
   it('reset re-enables the button and resets clickCount', () => {
     const { result } = renderHook(() => usePreventSpamClicks())
     const handler = vi.fn()
-    const wrapped = result.current.onClickWrapper(handler)
+    const wrapped = result.current.onClickWrapper(handler, true)
     act(() => { wrapped(makeMouseEvent()) })
     expect(result.current.isLocked).toBe(true)
     act(() => { result.current.reset() })
@@ -71,7 +80,7 @@ describe('usePreventSpamClicks', () => {
 
   it('isLocked is boolean and clickCount is cumulative — they are independent', () => {
     const { result } = renderHook(() => usePreventSpamClicks())
-    const wrapped = result.current.onClickWrapper()
+    const wrapped = result.current.onClickWrapper(undefined, true)
     act(() => { wrapped(makeMouseEvent()) })
     act(() => { wrapped(makeMouseEvent()) })
     // isLocked stays true after being set; clickCount keeps incrementing past 1

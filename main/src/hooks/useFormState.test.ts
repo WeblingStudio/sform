@@ -180,6 +180,33 @@ describe('useFormState', () => {
     })
   })
 
+  describe('resetVersion', () => {
+    it('starts at 0', () => {
+      const { result } = renderHook(() => useFormState({ name: '' }))
+      expect(result.current.resetVersion).toBe(0)
+    })
+
+    it('increments by 1 on each reset() call', () => {
+      const { result } = renderHook(() => useFormState({ name: '' }))
+      act(() => result.current.reset())
+      expect(result.current.resetVersion).toBe(1)
+      act(() => result.current.reset())
+      expect(result.current.resetVersion).toBe(2)
+    })
+
+    it('does not change on setValue', () => {
+      const { result } = renderHook(() => useFormState({ name: '' }))
+      act(() => result.current.setValue('name', 'Alice'))
+      expect(result.current.resetVersion).toBe(0)
+    })
+
+    it('does not change on commit', () => {
+      const { result } = renderHook(() => useFormState({ name: '' }))
+      act(() => result.current.commit({ name: 'Alice' }))
+      expect(result.current.resetVersion).toBe(0)
+    })
+  })
+
   describe('getBaselineValues', () => {
     it('returns empty object when no initialValues provided', () => {
       const { result } = renderHook(() => useFormState())

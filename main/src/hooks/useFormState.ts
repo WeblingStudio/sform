@@ -17,6 +17,9 @@ export interface FormStateResult<T> {
   // Returns the current committed baseline synchronously. Used by useSecureSubmit
   // to distinguish pre-loaded field values from values filled without user interaction.
   getBaselineValues: () => T
+  // Increments each time reset() is called. Watched by <Form> to clear validation
+  // errors and hasSubmitted state in sync with value resets.
+  resetVersion: number
 }
 
 export function useFormState<T extends FormValues>(initialValues: T = {} as T): FormStateResult<T> {
@@ -25,6 +28,7 @@ export function useFormState<T extends FormValues>(initialValues: T = {} as T): 
   const initialRef = useRef<T>(initialValues)
 
   const [values, setValuesState] = useState<T>(initialValues)
+  const [resetVersion, setResetVersion] = useState(0)
 
   const setValue = useCallback((fieldId: string, value: unknown) => {
     setValuesState((prev) => ({ ...prev, [fieldId]: value }))
@@ -36,6 +40,7 @@ export function useFormState<T extends FormValues>(initialValues: T = {} as T): 
 
   const reset = useCallback((toValues?: T) => {
     setValuesState(toValues ?? initialRef.current)
+    setResetVersion((v) => v + 1)
   }, [])
 
   const commit = useCallback((newBaseline: T) => {
@@ -52,7 +57,7 @@ export function useFormState<T extends FormValues>(initialValues: T = {} as T): 
   }, [values])
 
   return useMemo(
-    () => ({ values, setValue, setValues, reset, commit, getBaselineValues, isDirty }),
-    [values, setValue, setValues, reset, commit, getBaselineValues, isDirty]
+    () => ({ values, setValue, setValues, reset, commit, getBaselineValues, isDirty, resetVersion }),
+    [values, setValue, setValues, reset, commit, getBaselineValues, isDirty, resetVersion]
   )
 }

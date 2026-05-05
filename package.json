@@ -5,6 +5,7 @@
   "scripts": {
     "build": "pnpm --filter @webling/sform build",
     "test": "pnpm --filter @webling/sform test",
+	  "typecheck": "pnpm --filter @webling/sform typecheck",
     "dev": "pnpm --filter sforms-test dev"
   }
 }

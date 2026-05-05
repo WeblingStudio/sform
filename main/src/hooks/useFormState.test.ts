@@ -53,7 +53,7 @@ describe('useFormState', () => {
   })
 
   it('setValues merges values without clearing other keys', () => {
-    const { result } = renderHook(() => useFormState({ name: 'Alice', age: '30' }))
+    const { result } = renderHook(() => useFormState<{ name: string; age?: string }>({ name: 'Alice', age: '30' }))
     act(() => result.current.setValues({ name: 'Bob' }))
     expect(result.current.values.name).toBe('Bob')
     expect(result.current.values.age).toBe('30')
@@ -91,26 +91,26 @@ describe('useFormState', () => {
     })
 
     it('populates form values with the committed baseline', () => {
-      const { result } = renderHook(() => useFormState())
+      const { result } = renderHook(() => useFormState<{ name: string; email?: string }>())
       act(() => result.current.commit({ name: 'Alice', email: 'alice@example.com' }))
       expect(result.current.values).toEqual({ name: 'Alice', email: 'alice@example.com' })
     })
 
     it('isDirty is false immediately after commit, even when baseline differs from mount values', () => {
-      const { result } = renderHook(() => useFormState({ name: '' }))
+      const { result } = renderHook(() => useFormState<{ name: string }>({ name: '' }))
       act(() => result.current.commit({ name: 'Alice' }))
       expect(result.current.isDirty).toBe(false)
     })
 
     it('isDirty becomes true after editing a field relative to committed baseline', () => {
-      const { result } = renderHook(() => useFormState())
+      const { result } = renderHook(() => useFormState<{ name: string }>({ name: '' }))
       act(() => result.current.commit({ name: 'Alice' }))
       act(() => result.current.setValue('name', 'Bob'))
       expect(result.current.isDirty).toBe(true)
     })
 
     it('isDirty is false when a field is edited back to the committed value', () => {
-      const { result } = renderHook(() => useFormState())
+      const { result } = renderHook(() => useFormState<{ name: string }>({ name: '' }))
       act(() => result.current.commit({ name: 'Alice' }))
       act(() => result.current.setValue('name', 'Bob'))
       act(() => result.current.setValue('name', 'Alice'))
@@ -118,7 +118,7 @@ describe('useFormState', () => {
     })
 
     it('reset() after commit returns to committed values, not original mount values', () => {
-      const { result } = renderHook(() => useFormState({ name: 'Mount' }))
+      const { result } = renderHook(() => useFormState<{ name: string }>({ name: 'Mount' }))
       act(() => result.current.commit({ name: 'Committed' }))
       act(() => result.current.setValue('name', 'Edited') )
       act(() => result.current.reset())
@@ -126,7 +126,7 @@ describe('useFormState', () => {
     })
 
     it('reset() after commit leaves isDirty false', () => {
-      const { result } = renderHook(() => useFormState({ name: 'Mount' }))
+      const { result } = renderHook(() => useFormState<{ name: string }>({ name: 'Mount' }))
       act(() => result.current.commit({ name: 'Committed' }))
       act(() => result.current.setValue('name', 'Edited'))
       act(() => result.current.reset())
@@ -134,7 +134,7 @@ describe('useFormState', () => {
     })
 
     it('isDirty is false after commit even when newBaseline is the same reference as current values', () => {
-      const { result } = renderHook(() => useFormState({ name: '' }))
+      const { result } = renderHook(() => useFormState<{ name: string }>({ name: '' }))
       act(() => result.current.setValue('name', 'Alice'))
       expect(result.current.isDirty).toBe(true)
       // commit with the same object reference React currently holds — triggers the bail-out path
@@ -143,7 +143,7 @@ describe('useFormState', () => {
     })
 
     it('reset(toValues) after commit sets dirty relative to committed baseline, not toValues', () => {
-      const { result } = renderHook(() => useFormState())
+      const { result } = renderHook(() => useFormState<{ name: string }>({ name: '' }))
       act(() => result.current.commit({ name: 'Committed' }))
       act(() => result.current.reset({ name: 'Override' }))
       // values are Override, but baseline is still Committed → dirty
@@ -152,7 +152,7 @@ describe('useFormState', () => {
     })
 
     it('completely replaces form state — keys not in newBaseline are removed', () => {
-      const { result } = renderHook(() => useFormState({ name: 'Alice', age: '30' }))
+      const { result } = renderHook(() => useFormState<{ name: string, age?: string }>({ name: 'Alice', age: '30' }))
       act(() => result.current.commit({ name: 'Bob' }))
       expect(result.current.values.name).toBe('Bob')
       expect('age' in result.current.values).toBe(false)
@@ -175,7 +175,7 @@ describe('useFormState', () => {
     })
 
     it('commit with empty object clears all form values and establishes empty baseline', () => {
-      const { result } = renderHook(() => useFormState({ name: 'Alice', email: 'alice@example.com' }))
+      const { result } = renderHook(() => useFormState<{ name?: string; email?: string }>({ name: 'Alice', email: 'alice@example.com' }))
       act(() => result.current.commit({}))
       expect(result.current.values).toEqual({})
       expect(result.current.isDirty).toBe(false)
@@ -228,13 +228,13 @@ describe('useFormState', () => {
     })
 
     it('returns the committed baseline after commit, not the mount values', () => {
-      const { result } = renderHook(() => useFormState({ name: 'Alice' }))
+      const { result } = renderHook(() => useFormState<{ name: string; email?: string }>({ name: 'Alice' }))
       act(() => result.current.commit({ name: 'Bob', email: 'bob@example.com' }))
       expect(result.current.getBaselineValues()).toEqual({ name: 'Bob', email: 'bob@example.com' })
     })
 
     it('is not affected by setValue — editing does not change the baseline', () => {
-      const { result } = renderHook(() => useFormState({ name: 'Alice' }))
+      const { result } = renderHook(() => useFormState<{ name: string; email?: string }>({ name: 'Alice' }))
       act(() => result.current.setValue('name', 'Edited'))
       expect(result.current.getBaselineValues()).toEqual({ name: 'Alice' })
     })

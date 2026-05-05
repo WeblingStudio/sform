@@ -125,6 +125,12 @@ function NestedFormItemProvider({
           .getErrorEntries()
           .filter((e) => e.fieldId.startsWith(prefix))
           .map((e) => ({ ...e, fieldId: e.fieldId.slice(prefix.length) })),
+
+      //TODO: if we wanted to support dynamic fields (e.g. arrays inside each item),
+      // we'd need to implement register/deregister that adds/removes rules from
+      mergedConfig: itemErrorsConfig ?? {},
+      registerDynamicField: () => {},
+      deregisterDynamicField: () => {},
     }
   }, [item, itemId, index, prefix, parentCtx?.inlineMode, parentCtx?.hasSubmitted, sharedValidation, itemErrorsConfig, onItemChange, itemValues])
 

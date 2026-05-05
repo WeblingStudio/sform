@@ -19,6 +19,9 @@ function makeCtxValue(overrides: Partial<FormErrorsContextValue> = {}): FormErro
     hasSubmitted: false,
     formValues: {},
     setFormValue: vi.fn(),
+    mergedConfig: {},
+    registerDynamicField: vi.fn(),
+    deregisterDynamicField: vi.fn(),
     ...overrides,
   }
 }

@@ -1,0 +1,10 @@
+{
+  "name": "sforms-workspace",
+  "private": true,
+  "packageManager": "pnpm@10.26.2",
+  "scripts": {
+    "build": "pnpm --filter @webling/sform build",
+    "test": "pnpm --filter @webling/sform test",
+    "dev": "pnpm --filter sforms-test dev"
+  }
+}

@@ -20,8 +20,11 @@
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit",
     "build": "rollup -c && cp src/styles/sform.css dist/sform.css",
-    "repack": "pnpm build && pnpm pack"
+    "prepublishOnly": "pnpm build"
   },
+  "files": [
+    "dist"
+  ],
   "keywords": [],
   "author": "",
   "license": "ISC",

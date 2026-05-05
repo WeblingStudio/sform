@@ -97,6 +97,7 @@ export function CurrencyInput({
   const handleChange: React.ChangeEventHandler<HTMLInputElement> = (e) => {
     interaction.handlers.onChange(e)
     duration.handlers.onChange(e)
+    triggerValidation(e.currentTarget.value)
 
     const sanitized = sanitizeCurrencyInput(e.currentTarget.value, formatOpts)
     const values = computeCurrencyValues(sanitized, formatOpts)
@@ -111,6 +112,7 @@ export function CurrencyInput({
 
   const handleAnimationStart: React.AnimationEventHandler<HTMLInputElement> = (e) => {
     if (e.animationName === AUTOFILL_ANIMATION_NAME) {
+      handleChange(e as unknown as React.ChangeEvent<HTMLInputElement>)
       userActionsCtx?.reportFieldActivity(id, { hasCompletedInteraction: true, allTrusted: true })
     }
   }

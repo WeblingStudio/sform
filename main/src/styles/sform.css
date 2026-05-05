@@ -1,3 +1,14 @@
+/* Locked button state (spam gate engaged)
+ * Uses aria-disabled rather than the disabled attribute so click events still
+ * fire and repeat clicks can be counted for telemetry. Visual appearance
+ * mirrors a disabled button without blocking pointer events at the OS level.
+ */
+.sform-btn--locked {
+  opacity: 0.6;
+  cursor: not-allowed;
+  pointer-events: auto;
+}
+
 /* Autofill detection
  * Triggers an animationstart event on .sform-input and .sform-select elements
  * when the browser applies native autofill. Input components listen for this

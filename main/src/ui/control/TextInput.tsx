@@ -35,11 +35,13 @@ export function TextInput({ id, label, className, required, error, type = 'text'
     interaction.handlers.onChange(e)
     duration.handlers.onChange(e)
     setFormValue(e.currentTarget.value)
+    triggerValidation(e.currentTarget.value)
     externalOnChange?.(e)
   }
 
   const handleAnimationStart: React.AnimationEventHandler<HTMLInputElement> = (e) => {
     if (e.animationName === AUTOFILL_ANIMATION_NAME) {
+      handleChange(e as unknown as React.ChangeEvent<HTMLInputElement>)
       userActionsCtx?.reportFieldActivity(id, { hasCompletedInteraction: true, allTrusted: true })
     }
   }

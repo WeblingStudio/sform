@@ -45,10 +45,12 @@ export function SelectInput({ id, label, options, className, required, placehold
       setFormValue(realValue)
       externalOnChange?.(e)
     }
+    triggerValidation(e.currentTarget.value)
   }
 
   const handleAnimationStart: React.AnimationEventHandler<HTMLSelectElement> = (e) => {
     if (e.animationName === AUTOFILL_ANIMATION_NAME) {
+      handleChange(e as unknown as React.ChangeEvent<HTMLSelectElement>)
       userActionsCtx?.reportFieldActivity(id, { hasCompletedInteraction: true, allTrusted: true })
     }
   }

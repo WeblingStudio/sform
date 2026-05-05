@@ -28,10 +28,11 @@ export function useFormField(fieldId: string, propError?: string | null, options
   const triggerValidation = useCallback(
     (value: unknown) => {
       if (ctx === null) return
-      // 'submit': validation runs on validateAll() during form submit only.
-      // 'page': same no-op here — FUTURE: FormProgressContext will call validateAll
-      // for current-page fields when the user advances to the next page.
-      if (ctx.inlineMode !== 'blur') return
+      // Always validate in blur mode.
+      // In submit/page mode, validate only after the first submit attempt — errors are
+      // already visible, so they should clear eagerly as the user corrects each field
+      // (including via browser autofill, which may not trigger a blur event).
+      if (ctx.inlineMode !== 'blur' && !ctx.hasSubmitted) return
       ctx.validate(fieldId, value, ctx.formValues)
     },
     [ctx, fieldId]

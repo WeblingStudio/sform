@@ -72,6 +72,7 @@ export function DateInput({
   const handleChange: React.ChangeEventHandler<HTMLInputElement> = (e) => {
     interaction.handlers.onChange(e)
     duration.handlers.onChange(e)
+    triggerValidation(e.currentTarget.value)
 
     const rawValue = e.currentTarget.value
     const values = computeDateValues(rawValue, effectiveMin, effectiveMax)
@@ -83,6 +84,7 @@ export function DateInput({
 
   const handleAnimationStart: React.AnimationEventHandler<HTMLInputElement> = (e) => {
     if (e.animationName === AUTOFILL_ANIMATION_NAME) {
+      handleChange(e as unknown as React.ChangeEvent<HTMLInputElement>)
       userActionsCtx?.reportFieldActivity(id, { hasCompletedInteraction: true, allTrusted: true })
     }
   }

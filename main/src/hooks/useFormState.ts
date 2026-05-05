@@ -1,53 +1,53 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import type { FormValues } from '../types'
 
-export interface FormStateResult {
+export interface FormStateResult<T> {
   // Current field values. Keyed by field id.
-  values: FormValues
+  values: T
   // Update a single field — called automatically by input components when inside a <Form>.
   setValue: (fieldId: string, value: unknown) => void
   // Batch-set values — use to load saved or server-provided form content.
-  setValues: (newValues: FormValues) => void
+  setValues: (newValues: T) => void
   // Reset to initial values, or to the provided values if supplied.
-  reset: (toValues?: FormValues) => void
+  reset: (toValues?: T) => void
   // True if any value differs from the initial values captured at mount.
   isDirty: boolean
   // Commit the current values as the new baseline, resetting the dirty state.
-  commit: (newBaseline: FormValues) => void
+  commit: (newBaseline: T) => void
   // Returns the current committed baseline synchronously. Used by useSecureSubmit
   // to distinguish pre-loaded field values from values filled without user interaction.
-  getBaselineValues: () => FormValues
+  getBaselineValues: () => T
 }
 
-export function useFormState(initialValues: FormValues = {}): FormStateResult {
+export function useFormState<T extends FormValues>(initialValues: T = {} as T): FormStateResult<T> {
   // Capture initial values at mount so isDirty comparison is stable regardless
   // of whether the consumer passes an inline object literal each render.
-  const initialRef = useRef<FormValues>(initialValues)
+  const initialRef = useRef<T>(initialValues)
 
-  const [values, setValuesState] = useState<FormValues>(initialValues)
+  const [values, setValuesState] = useState<T>(initialValues)
 
   const setValue = useCallback((fieldId: string, value: unknown) => {
     setValuesState((prev) => ({ ...prev, [fieldId]: value }))
   }, [])
 
-  const setValues = useCallback((newValues: FormValues) => {
+  const setValues = useCallback((newValues: T) => {
     setValuesState((prev) => ({ ...prev, ...newValues }))
   }, [])
 
-  const reset = useCallback((toValues?: FormValues) => {
+  const reset = useCallback((toValues?: T) => {
     setValuesState(toValues ?? initialRef.current)
   }, [])
 
-  const commit = useCallback((newBaseline: FormValues) => {
+  const commit = useCallback((newBaseline: T) => {
     initialRef.current = newBaseline
     setValuesState(newBaseline)
   }, [])
 
-  const getBaselineValues = useCallback((): FormValues => initialRef.current, [])
+  const getBaselineValues = useCallback((): T => initialRef.current, [])
 
   const isDirty = useMemo(() => {
     const init = initialRef.current
-    const allKeys = new Set([...Object.keys(values), ...Object.keys(init)])
+    const allKeys = new Set([...Object.keys(values as T), ...Object.keys(init)])
     return [...allKeys].some((key) => values[key] !== init[key])
   }, [values])
 

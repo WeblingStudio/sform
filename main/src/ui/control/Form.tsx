@@ -5,10 +5,11 @@ import { FormErrorsProvider } from '../../context/FormErrorsContext'
 import { UserActionsProvider, useUserActionsContext } from '../../context/UserActionsContext'
 import { FormProgressProvider } from '../../context/FormProgressContext'
 import type { InlineMode } from '../../context/FormErrorsContext'
-import type { FormStateResult } from '../../hooks/useFormState'
+import { useFormState, type FormStateResult } from '../../hooks/useFormState'
 import type { FormErrorsConfig, FormValues } from '../../types'
 import { joinClasses } from '../../utils/class'
 import { reportAutofillFields } from '../../utils/autofill'
+import { Honeypot } from './Honeypot'
 
 export interface FormSubmitSecurity {
   csrfHeaders: Record<string, string>
@@ -21,7 +22,7 @@ export interface FormSubmitSecurity {
 const NOOP_SET_VALUE = (_fieldId: string, _value: unknown): void => {}
 const EMPTY_FORM_VALUES: FormValues = {}
 
-interface FormProps extends Omit<React.FormHTMLAttributes<HTMLFormElement>, 'onSubmit'> {
+interface FormProps<T extends FormValues> extends Omit<React.FormHTMLAttributes<HTMLFormElement>, 'onSubmit'> {
   children: React.ReactNode
   className?: string
   // Validation rules per field id. Passed to useFormValidation to drive
@@ -34,13 +35,13 @@ interface FormProps extends Omit<React.FormHTMLAttributes<HTMLFormElement>, 'onS
   inlineMode?: InlineMode
   // Managed form state from useFormState. When provided, field values are tracked
   // in React state and used as the source of truth for validation on submit.
-  formState?: FormStateResult
+  formState?: FormStateResult<T>  
   csrfToken?: string
   onSubmit?: (e: React.SubmitEvent<HTMLFormElement>, security: FormSubmitSecurity) => void
 }
 
 // Outer shell — provides UserActionsProvider and FormProgressProvider so FormCore hooks can read them.
-export function Form(props: FormProps) {
+export function Form<T extends FormValues>(props: FormProps<T>) {
   return (
     <UserActionsProvider>
       <FormProgressProvider>
@@ -51,7 +52,7 @@ export function Form(props: FormProps) {
 }
 
 // Inner component — runs inside UserActionsProvider so useSecureSubmit can read the context.
-function FormCore({
+function FormCore<T extends FormValues>({
   children,
   className,
   onSubmit,
@@ -60,7 +61,7 @@ function FormCore({
   formState,
   csrfToken,
   ...rest
-}: FormProps) {
+}: FormProps<T>) {
   const validation = useFormValidation(errorsConfig)
   const [hasSubmitted, setHasSubmitted] = useState(false)
   const userActionsCtx = useUserActionsContext()
@@ -120,3 +121,18 @@ function FormCore({
     </FormErrorsProvider>
   )
 }
+
+// function fn() {
+//   const formState = useFormState({
+//     name: '',
+//     email: '',
+//     bio: '',
+//   })
+// return <Form onSubmit={(e, security) => {
+//     console.log('Form submitted with security info:', security)
+//   }}
+//   formState={formState}>
+//   <Honeypot />
+// </Form>
+
+// }

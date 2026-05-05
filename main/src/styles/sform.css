@@ -9,6 +9,29 @@
   pointer-events: auto;
 }
 
+/* Password input
+ * The wrapper uses flex so the toggle button sits flush against the right edge of
+ * the input. Consumers style .sform-password-toggle-icon and its --visible modifier
+ * to render show/hide icons (e.g. eye SVG via background-image or content).
+ */
+.sform-password-wrapper {
+  display: flex;
+  align-items: stretch;
+}
+
+.sform-password-wrapper .sform-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.sform-password-toggle {
+  flex-shrink: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0 0.5rem;
+}
+
 /* Autofill detection
  * Triggers an animationstart event on .sform-input and .sform-select elements
  * when the browser applies native autofill. Input components listen for this

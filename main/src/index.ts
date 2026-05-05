@@ -8,6 +8,7 @@ export type { FormSubmitSecurity } from './ui/control/Form'
 
 // Inputs
 export { TextInput } from './ui/control/TextInput'
+export { PasswordInput } from './ui/control/PasswordInput'
 export { CheckboxInput } from './ui/control/CheckboxInput'
 export { DateInput } from './ui/control/DateInput'
 export { CurrencyInput } from './ui/control/CurrencyInput'

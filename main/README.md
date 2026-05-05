@@ -43,7 +43,7 @@ Components are drop-in replacements for standard HTML inputs. The security check
 - Options withheld from the DOM until triggered by a physical focus event (`SelectInput`)
 - Native browser autofill detection — autofilled fields are trusted automatically
 - CSRF token delivery via request headers on submission
-- Spam-click prevention on submit and action buttons
+- Spam-click counting and prevention on submit buttons — repeat clicks are counted via `onSpamClick` for UX telemetry and double-submission is blocked via the handler, while `aria-disabled` keeps the element interactive so every click is captured
 
 **Validation**
 - Per-field validation rules via `FormErrorsConfig`
@@ -140,7 +140,9 @@ Root provider. Must wrap all other sform components.
 ```ts
 interface FormSubmitSecurity {
   csrfHeaders: Record<string, string>  // { 'X-CSRF-Token': token } or {}
-  spamClickCount: number               // clicks suppressed beyond the first
+  spamClickCount: number               // repeat clicks counted by the spam gate — UX telemetry
+  hasUntrustedEvents: boolean          // true if any field received an isTrusted:false event
+                                       // (autofill, password manager) — telemetry only, not a gate
 }
 ```
 
@@ -339,12 +341,17 @@ Composite input rendering street, street2, city, state, postal, and country sub-
 <Button variant="secondary" onClick={handleCancel}>Cancel</Button>
 ```
 
-Fires the `onClick` handler only on the first click and locks. The **button disables automatically** to prevent double-submission. **Unlocks** when `isLoading` transitions from `true` to `false`.
+Two independent states:
+
+**Spam gate** (`type="submit"` only) — locks after the first click that passes validation, preventing double-submission. Uses `aria-disabled` + the `sform-btn--locked` CSS modifier rather than the native `disabled` attribute, so repeat clicks still fire and can be counted. Resets automatically when `isLoading` transitions `true → false`, when validation errors appear, or after a 500 ms fallback when `isLoading` is not provided.
+
+**Loading state** (`isLoading` prop) — shows a spinner and `aria-busy`. Uses the native `disabled` attribute, blocking all interaction until cleared.
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `variant` | `'primary' \| 'secondary' \| 'ghost'` | `'primary'` | Visual style. |
-| `isLoading` | `boolean` | — | Shows spinner; re-enables button when cleared. |
+| `isLoading` | `boolean` | — | Shows spinner and natively disables the button. When it transitions `true → false`, the spam gate resets so the user can resubmit. |
+| `onSpamClick` | `(clickCount: number) => void` | — | Called on every repeat click (count ≥ 2) within a single submission attempt. UX telemetry only — not a security signal. |
 
 #### Honeypot
 
@@ -808,6 +815,27 @@ Password managers (1Password, Bitwarden, Dashlane, and others) fill fields throu
 Concretely: if a user relies exclusively on a password manager and never otherwise interacts with a field (no focus, no manual keystroke), that field will not have a completed interaction audit entry and the submission will be silently blocked.
 
 In practice most users trigger a focus event before or after a password manager fills a field (clicking into the field, tabbing away), which is sufficient to unblock submission. However, this is not guaranteed. The recommended mitigation is to surface a fallback in your `onSubmit` handler when `security.hasUntrustedEvents` is `true` — for example, a secondary verification step or a support prompt — rather than silently discarding the submission.
+
+### HTML5 constraint validation is disabled
+
+`<Form>` renders with `noValidate`, which disables the browser's built-in constraint validation API entirely. This means the following HTML attributes provide **UX affordances only** — they do not validate:
+
+| Attribute | What it still does | What it does NOT do |
+|---|---|---|
+| `type="email"` | Mobile keyboard, autofill hint | Reject `"sometext"` (no `@`) |
+| `type="url"` | Mobile keyboard, autofill hint | Reject `"notaurl"` |
+| `required` | Autofill hint, accessibility semantics | Block empty submission |
+| `pattern`, `min`, `max`, `minLength`, `maxLength` | None | Enforce any constraint |
+
+All format and presence validation must be declared explicitly in `errorsConfig`. `noValidate` is set intentionally — without it, the browser's validation UI would conflict with sform's own error display system.
+
+### Password fields and keystroke timing
+
+`PasswordInput` intentionally skips the keystroke timing check (`useEntryDuration`). Password managers fill password fields programmatically at machine speed, which would trip the sub-50ms threshold and silently block submission for legitimate users.
+
+The trade-off: a bot that types a password at machine speed will not be caught by the timing check on that field. The honeypot, interaction completion, and option encryption checks still apply to all other fields. Password field security should rely on server-side rate limiting and account lockout rather than client-side timing heuristics.
+
+Do not use `<TextInput type="password">` — it includes keystroke timing and will block password manager users.
 
 ### AddressInput sub-fields
 

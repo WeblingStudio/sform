@@ -114,7 +114,9 @@ Adapter between `FormErrorsContext` and individual input components. Returns `nu
 ```ts
 {
   fieldError: string | null        // context is authoritative; propError is fallback for standalone use
-  triggerValidation: (value: unknown) => void  // no-op unless inlineMode === 'blur'
+  triggerValidation: (value: unknown) => void  // fires on blur always in 'blur' mode; also fires
+                                               // on blur AND onChange after first submit in 'submit'/'page' mode
+                                               // (errors are visible, so they should clear eagerly)
   setFormValue: (value: unknown) => void       // writes to FormErrorsContext → useFormState
 }
 ```
@@ -163,13 +165,16 @@ Used by `SelectInput`, `RadioInput`, and `CheckboxGroup`. `CheckboxGroup` also t
 Registers a field with `FormProgressContext` so `ErrorRefLink` can navigate to the correct page automatically. No-op when called outside a `<FormPage>` or outside a `<Form>`. Returns nothing.
 
 #### `usePreventSpamClicks()` — `Button` only
-First click fires handler and locks. Additional clicks are counted silently.
+Counts clicks and optionally locks after the first. Subsequent clicks are always counted for telemetry but the handler is only called once.
 ```ts
 {
-  isLocked: boolean         // drives disabled on <button>
-  clickCount: number        // → reported to UserActionsContext via useEffect in Button
-  onClickWrapper(handler?)  // wraps onClick; call as onClickWrapper(externalOnClick)
-  reset()                   // called by Button when isLoading clears; resets clickCount to 0
+  isLocked: boolean         // when true, Button applies aria-disabled + sform-btn--locked (NOT native disabled —
+                            // aria-disabled keeps the element interactive so repeat clicks are still counted)
+  clickCount: number        // → reported to UserActionsContext via useEffect in Button; also passed to onSpamClick
+  onClickWrapper(handler?, lock?)  // lock=true engages isLocked after the first click; lock=false (default)
+                                   // counts but does not lock — used when errors are present
+  reset()                   // resets count and lock; called by Button on: isLoading true→false transition,
+                            // hasErrors false→true transition, or 500ms fallback when isLoading not provided
 }
 ```
 
@@ -217,7 +222,7 @@ Layered checks, in order of operation:
 2. **Interaction check** ✅ — `useInteractionCheck` ensures each field was touched by a real DOM event; results reported to `UserActionsContext` on blur; `useSecureSubmit` blocks if any valued field has no completed interaction.
 3. **Entry duration** ✅ — `useEntryDuration` compares keystroke timing against human-plausible ranges (< 50 ms = suspicious); results reported to `UserActionsContext` as `isSuspiciousEver`; `useSecureSubmit` blocks on `hasSuspiciousActivity` (which covers `isSuspiciousEver` only — not `everUntrusted`, since autofill and password managers produce `isTrusted: false` events legitimately).
 4. **Option value encryption** ✅ — `useEncryptedOptions` replaces every option `.value` with a session-unique UUID token in the DOM. `decryptTrusted` recovers the real value only when `e.nativeEvent.isTrusted === true` — programmatic dispatches cannot recover values. `SelectInput` additionally withholds the entire `<Options>` subtree from the DOM until the first trusted `onFocus` (`hasReceivedFocus`), preventing cold HTML scraping of the option list. Radio and checkbox options are always present in the DOM (they are the visible UI) but their values are still encrypted.
-5. **Spam click** ✅ — `usePreventSpamClicks` disables the submit button after the first click and counts repeat attempts. Count is reported to `UserActionsContext` and included in `FormSubmitSecurity` for consumer telemetry. Not a blocking gate — the button `disabled` state already prevents double-submission.
+5. **Spam click** ✅ — `usePreventSpamClicks` counts repeat clicks and optionally locks the button after the first. When locked, `Button` uses `aria-disabled` + `sform-btn--locked` rather than the native `disabled` attribute — this keeps the element interactive so repeat clicks still fire and can be counted. Native `disabled` is reserved for `isLoading` (a genuine inability to interact). Count is reported to `UserActionsContext`, included in `FormSubmitSecurity.spamClickCount`, and delivered per-click via the `onSpamClick` prop on `Button`. Not a security gate — a determined bot would not click at all. Value is UX telemetry: indicates user frustration or perceived unresponsiveness.
 6. **Secure submit** ✅ — `useSecureSubmit` (internal to `FormCore`) checks `UserActionsContext` signals and blocks `onSubmit` silently if any check fails. CSRF token is delivered to the consumer as `csrfHeaders` in the second argument of `onSubmit`.
 
 `onSubmit` on `<Form>` has a custom signature (not the standard React `FormEventHandler`):
@@ -240,6 +245,7 @@ interface FormSubmitSecurity {
 - **`inlineMode`** on `<Form>` controls when inline errors appear:
   - `'blur'` (default) — errors shown immediately on field blur via `useFormField.triggerValidation`
   - `'submit'` — blur is a no-op; errors appear only after the first submit attempt
+    After the first submit attempt, `triggerValidation` runs on both blur and `onChange` so errors clear eagerly as the user corrects each field — including fields filled by browser autofill (which may not trigger blur).
   - `'page'` — same as submit for now; FUTURE: `FormProgressContext` will call `validateAll` for current-page fields on navigation
 - Inline errors: sourced from `FormErrorsConfig` via `useFormValidation.validate(fieldId, value, formValues)`. `formValues` is passed from `FormErrorsContext` so cross-field rules have the full current state at blur time.
 - Error list: self-populates from `FormErrorsContext` after the first submit attempt when placed inside a `<Form>`. Pass `errors` explicitly only when using an external router for page navigation (to supply `onNavigate` callbacks).
@@ -279,6 +285,7 @@ const handleChange: React.ChangeEventHandler<HTMLInputElement> = (e) => {
   interaction.handlers.onChange(e)
   duration.handlers.onChange(e)
   setFormValue(e.currentTarget.value)   // updates FormErrorsContext → useFormState
+  triggerValidation(e.currentTarget.value)  // no-op pre-submit in submit/page mode; clears errors eagerly post-submit
   externalOnChange?.(e)
 }
 
@@ -375,6 +382,7 @@ sform-error-list-items        <ul> inside ErrorList
 sform-error-link              ErrorRefLink <a>
 sform-btn                     button base
 sform-btn--primary / --secondary / --ghost
+sform-btn--locked               spam gate engaged (aria-disabled, cursor:not-allowed, opacity:0.6)
 sform-btn-spinner             aria-hidden loading spinner
 sform-visually-hidden         clip-rect screen-reader-only text (never display:none)
 sform-optional                "(optional)" label annotation

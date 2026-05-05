@@ -133,6 +133,15 @@ describe('useFormState', () => {
       expect(result.current.isDirty).toBe(false)
     })
 
+    it('isDirty is false after commit even when newBaseline is the same reference as current values', () => {
+      const { result } = renderHook(() => useFormState({ name: '' }))
+      act(() => result.current.setValue('name', 'Alice'))
+      expect(result.current.isDirty).toBe(true)
+      // commit with the same object reference React currently holds — triggers the bail-out path
+      act(() => result.current.commit(result.current.values as { name: string }))
+      expect(result.current.isDirty).toBe(false)
+    })
+
     it('reset(toValues) after commit sets dirty relative to committed baseline, not toValues', () => {
       const { result } = renderHook(() => useFormState())
       act(() => result.current.commit({ name: 'Committed' }))

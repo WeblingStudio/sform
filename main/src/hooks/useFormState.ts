@@ -45,7 +45,7 @@ export function useFormState<T extends FormValues>(initialValues: T = {} as T): 
 
   const commit = useCallback((newBaseline: T) => {
     initialRef.current = newBaseline
-    setValuesState(newBaseline)
+    setValuesState({ ...newBaseline })
   }, [])
 
   const getBaselineValues = useCallback((): T => initialRef.current, [])

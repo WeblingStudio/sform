@@ -1,5 +1,6 @@
-import { useCallback } from 'react'
+import { useCallback, useEffect } from 'react'
 import { useFormErrorsContext } from '../context/FormErrorsContext'
+import { requiredField } from '../utils/validation'
 
 export interface UseFormFieldResult {
   fieldError: string | null
@@ -7,8 +8,19 @@ export interface UseFormFieldResult {
   setFormValue: (value: unknown) => void
 }
 
-export function useFormField(fieldId: string, propError?: string | null): UseFormFieldResult {
+interface UseFormFieldOptions {
+  required?: boolean
+  label?: string
+}
+
+export function useFormField(fieldId: string, propError?: string | null, options?: UseFormFieldOptions): UseFormFieldResult {
   const ctx = useFormErrorsContext()
+
+  useEffect(() => {
+    if (!options?.required || !options?.label || ctx === null) return
+    ctx.registerDynamicField(fieldId, [{ label: options.label, validate: requiredField() }])
+    return () => { ctx.deregisterDynamicField(fieldId) }
+  }, [options?.required, options?.label, fieldId, ctx?.registerDynamicField, ctx?.deregisterDynamicField])
 
   // Context is authoritative once a <Form> is present. Prop is fallback for standalone use.
   const fieldError = ctx !== null ? ctx.getInlineError(fieldId) : (propError ?? null)

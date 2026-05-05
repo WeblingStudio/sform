@@ -61,13 +61,17 @@ Three contexts drive all cross-component state:
     reportFieldActivity(fieldId, interaction, duration?)  // called on blur by input components
     reportHoneypotFill(fieldName)                        // called by <Honeypot> on onChange
     reportSpamClicks(clickCount)                         // called by <Button> on clickCount change
-    hasHoneypotFill: boolean      // monotonic — set once, never cleared
-    hasSuspiciousActivity: boolean // monotonic — covers isSuspiciousEver + everUntrusted
+    hasHoneypotFill: boolean       // monotonic — set once, never cleared
+    hasSuspiciousActivity: boolean // monotonic — isSuspiciousEver only (sub-50ms keystrokes); hard gate
+    hasUntrustedEvents: boolean    // monotonic — everUntrusted only (autofill, password managers,
+                                   // extensions); telemetry only, NOT a submission gate
     spamClickCount: number
     getFieldEntry(fieldId) → FieldAuditEntry | undefined // point query for useSecureSubmit
   }
   ```
-  `FieldAuditEntry` carries `hasCompletedInteraction`, `allTrusted`, `everUntrusted` (sticky), `isSuspiciousEver` (sticky), `changeCount`, `minKeystrokeInterval`, and `lastReportedAt`. The log is bounded at 50 entries — non-suspicious entries are trimmed first; suspicious entries are never dropped.
+  `hasSuspiciousActivity` and `hasUntrustedEvents` are tracked separately because `isTrusted: false` events are produced by legitimate browser features (autofill, password managers) and are not a reliable bot signal. Only machine-speed keystrokes (`isSuspiciousEver`) are used as a hard gate.
+
+  `FieldAuditEntry` carries `hasCompletedInteraction`, `allTrusted`, `everUntrusted` (sticky), `isSuspiciousEver` (sticky), `changeCount`, `minKeystrokeInterval`, and `lastReportedAt`. The log is bounded at 50 entries — entries without `isSuspiciousEver` are trimmed first; speed-suspicious entries are never dropped.
 - **`FormProgressContext`** ✅ implemented — tracks current page, latest page reached, and percentage complete for multi-page forms. Also maintains a field→page registry (`registerFieldOnPage` / `getPageIndexForField`) populated by `usePageFieldRegistration` on component mount, used by `ErrorRefLink` to auto-navigate.
 - **`FormPageContext`** ✅ implemented — provided by `<FormPage>`, exposes `pageId: string | null` to descendants. Read by `usePageFieldRegistration` to determine which page a field belongs to. Internal — not exported from `index.ts`.
 
@@ -174,8 +178,9 @@ Reads `UserActionsContext` and gates submission. Called inside `FormCore` (insid
 ```ts
 {
   isSubmissionSafe(submitValues: FormValues) → boolean
-  // Blocks if: hasHoneypotFill || hasSuspiciousActivity
+  // Blocks if: hasHoneypotFill || hasSuspiciousActivity (isSuspiciousEver only)
   // || any valued field in errorsConfig has no FieldAuditEntry with hasCompletedInteraction
+  // Does NOT block on hasUntrustedEvents — autofill and password managers are legitimate.
   csrfHeaders: Record<string, string>  // { 'X-CSRF-Token': token } or {}
 }
 ```
@@ -210,7 +215,7 @@ Layered checks, in order of operation:
 
 1. **Honeypot** ✅ — `<Honeypot>` renders hidden fields; `onChange` reports to `UserActionsContext`; `useSecureSubmit` aborts submission silently if `hasHoneypotFill`.
 2. **Interaction check** ✅ — `useInteractionCheck` ensures each field was touched by a real DOM event; results reported to `UserActionsContext` on blur; `useSecureSubmit` blocks if any valued field has no completed interaction.
-3. **Entry duration** ✅ — `useEntryDuration` compares keystroke timing against human-plausible ranges (< 50 ms = suspicious); results reported to `UserActionsContext`; `useSecureSubmit` blocks on `hasSuspiciousActivity`.
+3. **Entry duration** ✅ — `useEntryDuration` compares keystroke timing against human-plausible ranges (< 50 ms = suspicious); results reported to `UserActionsContext` as `isSuspiciousEver`; `useSecureSubmit` blocks on `hasSuspiciousActivity` (which covers `isSuspiciousEver` only — not `everUntrusted`, since autofill and password managers produce `isTrusted: false` events legitimately).
 4. **Option value encryption** ✅ — `useEncryptedOptions` replaces every option `.value` with a session-unique UUID token in the DOM. `decryptTrusted` recovers the real value only when `e.nativeEvent.isTrusted === true` — programmatic dispatches cannot recover values. `SelectInput` additionally withholds the entire `<Options>` subtree from the DOM until the first trusted `onFocus` (`hasReceivedFocus`), preventing cold HTML scraping of the option list. Radio and checkbox options are always present in the DOM (they are the visible UI) but their values are still encrypted.
 5. **Spam click** ✅ — `usePreventSpamClicks` disables the submit button after the first click and counts repeat attempts. Count is reported to `UserActionsContext` and included in `FormSubmitSecurity` for consumer telemetry. Not a blocking gate — the button `disabled` state already prevents double-submission.
 6. **Secure submit** ✅ — `useSecureSubmit` (internal to `FormCore`) checks `UserActionsContext` signals and blocks `onSubmit` silently if any check fails. CSRF token is delivered to the consumer as `csrfHeaders` in the second argument of `onSubmit`.
@@ -222,6 +227,7 @@ onSubmit?: (e: React.SubmitEvent<HTMLFormElement>, security: FormSubmitSecurity)
 interface FormSubmitSecurity {
   csrfHeaders: Record<string, string>  // { 'X-CSRF-Token': token } or {}
   spamClickCount: number               // for consumer telemetry
+  hasUntrustedEvents: boolean          // autofill / password manager activity — telemetry only
 }
 ```
 

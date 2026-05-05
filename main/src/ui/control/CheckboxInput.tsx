@@ -44,7 +44,10 @@ function CheckboxSingle({
   const { onChange: externalOnChange, onFocus: externalOnFocus, onBlur: externalOnBlur, ...inputRest } = rest
 
   const interaction = useInteractionCheck()
-  const { fieldError, triggerValidation, setFormValue } = useFormField(id, error)
+  const { fieldError, triggerValidation, setFormValue } = useFormField(id, error, {
+    required,
+    label: typeof label === 'string' ? label : undefined,
+  })
   const userActionsCtx = useUserActionsContext()
   usePageFieldRegistration(id)
 
@@ -64,10 +67,7 @@ function CheckboxSingle({
     interaction.handlers.onBlur(e)
     // Validation rules treat 'true' as checked and '' as unchecked.
     triggerValidation(e.currentTarget.checked ? 'true' : '')
-    userActionsCtx?.reportFieldActivity(id, {
-      hasCompletedInteraction: interaction.hasCompletedInteraction,
-      allTrusted: interaction.allTrusted,
-    })
+    userActionsCtx?.reportFieldActivity(id, interaction.getInteractionState())
     externalOnBlur?.(e)
   }
 
@@ -76,6 +76,7 @@ function CheckboxSingle({
       <input
         type="checkbox"
         id={id}
+        name={id}
         required={required}
         aria-required={required}
         aria-describedby={`${id}-error`}
@@ -141,10 +142,7 @@ function CheckboxGroup({
     // Skip when focus moves to another option within the group — only validate on group exit.
     if (e.currentTarget.contains(e.relatedTarget as Node)) return
     triggerValidation(realSelectedRef.current)
-    userActionsCtx?.reportFieldActivity(id, {
-      hasCompletedInteraction: interaction.hasCompletedInteraction,
-      allTrusted: interaction.allTrusted,
-    })
+    userActionsCtx?.reportFieldActivity(id, interaction.getInteractionState())
     externalOnBlur?.(e)
   }
 
@@ -152,6 +150,7 @@ function CheckboxGroup({
   return (
     <fieldset
       id={id}
+      name={id}
       className={joinClasses('sform-field sform-field--checkbox-group', className)}
       aria-describedby={`${id}-error`}
       aria-required={required}

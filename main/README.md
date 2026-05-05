@@ -27,6 +27,7 @@ Components are drop-in replacements for standard HTML inputs. The security check
   - [Option-based inputs with validation utilities](#option-based-inputs-with-validation-utilities)
   - [Multi-page form](#multi-page-form)
   - [Layout with sections, columns, and conditional content](#layout-with-sections-columns-and-conditional-content)
+- [Known limitations](#known-limitations)
 - [Contributions](#contributions)
 - [License](#license)
 
@@ -40,6 +41,7 @@ Components are drop-in replacements for standard HTML inputs. The security check
 - Keystroke timing detection to flag machine-speed input
 - Encrypted `value` attributes on select, radio, and checkbox options to prevent option scraping
 - Options withheld from the DOM until triggered by a physical focus event (`SelectInput`)
+- Native browser autofill detection — autofilled fields are trusted automatically
 - CSRF token delivery via request headers on submission
 - Spam-click prevention on submit and action buttons
 
@@ -72,6 +74,12 @@ pnpm add @webling/sform
 ```
 
 React 19 is a peer dependency and must be installed separately.
+
+Import the stylesheet once at your application root. It provides the CSS required for autofill detection and serves as the base for sform field styles:
+
+```ts
+import '@webling/sform/styles'
+```
 
 ---
 
@@ -786,6 +794,28 @@ export function ApplicationForm() {
   )
 }
 ```
+
+---
+
+## Known limitations
+
+### Password managers
+
+sform detects native browser autofill via a CSS `animationstart` technique — the browser applies `:-webkit-autofill` when it fills a field, which triggers a known animation name that input components listen for. This marks the field as trusted and unblocks submission.
+
+Password managers (1Password, Bitwarden, Dashlane, and others) fill fields through their own mechanisms rather than native browser autofill. `:-webkit-autofill` is not applied, so the animation signal does not fire. Depending on the password manager and browser combination, the resulting change events may have `isTrusted: false`.
+
+Concretely: if a user relies exclusively on a password manager and never otherwise interacts with a field (no focus, no manual keystroke), that field will not have a completed interaction audit entry and the submission will be silently blocked.
+
+In practice most users trigger a focus event before or after a password manager fills a field (clicking into the field, tabbing away), which is sufficient to unblock submission. However, this is not guaranteed. The recommended mitigation is to surface a fallback in your `onSubmit` handler when `security.hasUntrustedEvents` is `true` — for example, a secondary verification step or a support prompt — rather than silently discarding the submission.
+
+### AddressInput sub-fields
+
+`AddressInput` sub-fields (`${id}-street`, `${id}-city`, etc.) do not participate in the interaction audit. They are not covered by the keystroke timing check, the interaction completion check, or autofill detection. A submission containing only `AddressInput` fields will pass the security gate unconditionally. Apply additional server-side validation to address data.
+
+### Test environments
+
+jsdom does not implement CSS animations, so `animationstart` events for `:-webkit-autofill` are never fired in Vitest or Jest test suites. Autofill detection cannot be covered by unit tests in these environments. Test autofill behaviour in a real browser using integration or end-to-end tests.
 
 ---
 

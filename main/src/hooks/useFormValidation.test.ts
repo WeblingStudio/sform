@@ -132,4 +132,55 @@ describe('useFormValidation', () => {
       expect(error).toBeNull()
     })
   })
+
+  describe('dynamic field registration', () => {
+    it('registerDynamicField makes validate run against the new rules', () => {
+      const { result } = renderHook(() => useFormValidation({}))
+      act(() => {
+        result.current.registerDynamicField('phone', [{ label: 'Phone', validate: (v) => (v ? null : 'Required') }])
+      })
+      act(() => {
+        const error = result.current.validate('phone', '')
+        expect(error?.message).toBe('Required')
+      })
+    })
+
+    it('validateAll includes dynamically registered fields', () => {
+      const { result } = renderHook(() => useFormValidation({}))
+      act(() => {
+        result.current.registerDynamicField('phone', [{ label: 'Phone', validate: (v) => (v ? null : 'Required') }])
+      })
+      let clean: boolean
+      act(() => { clean = result.current.validateAll({ phone: '' }) })
+      expect(clean!).toBe(false)
+    })
+
+    it('static errorsConfig takes precedence over a dynamic entry for the same field', () => {
+      const staticConfig: FormErrorsConfig = {
+        name: [{ label: 'Name', validate: (v) => (typeof v === 'string' && v.length >= 3 ? null : 'Min 3 chars') }],
+      }
+      const { result } = renderHook(() => useFormValidation(staticConfig))
+      act(() => {
+        // Dynamic registers a simple required rule — static min-length rule should win
+        result.current.registerDynamicField('name', [{ label: 'Name', validate: (v) => (v ? null : 'Required') }])
+      })
+      act(() => {
+        // 'Al' passes required (non-empty) but fails static min-length
+        const error = result.current.validate('name', 'Al')
+        expect(error?.message).toBe('Min 3 chars')
+      })
+    })
+
+    it('deregisterDynamicField removes the field from validation', () => {
+      const { result } = renderHook(() => useFormValidation({}))
+      act(() => {
+        result.current.registerDynamicField('phone', [{ label: 'Phone', validate: (v) => (v ? null : 'Required') }])
+      })
+      act(() => { result.current.deregisterDynamicField('phone') })
+      act(() => {
+        const error = result.current.validate('phone', '')
+        expect(error).toBeNull()
+      })
+    })
+  })
 })

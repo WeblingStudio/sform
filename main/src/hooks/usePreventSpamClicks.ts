@@ -31,6 +31,7 @@ export function usePreventSpamClicks(): PreventSpamClicksResult {
         setClickCount(clickCountRef.current)
 
         if (clickCountRef.current === 1) {
+          console.log('First click - executing lock handler')
           setIsLocked(true)
           handler?.(e)
         }

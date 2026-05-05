@@ -6,6 +6,7 @@ import { usePageFieldRegistration } from '../../hooks/usePageFieldRegistration'
 import { useUserActionsContext } from '../../context/UserActionsContext'
 import { InlineError } from '../errors/InlineError'
 import { joinClasses } from '../../utils/class'
+import { AUTOFILL_ANIMATION_NAME } from '../../utils/autofill'
 
 interface TextInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   id: string
@@ -20,7 +21,7 @@ export function TextInput({ id, label, className, required, error, type = 'text'
 
   const interaction = useInteractionCheck()
   const duration = useEntryDuration()
-  const { fieldError, triggerValidation, setFormValue } = useFormField(id, error)
+  const { fieldError, triggerValidation, setFormValue } = useFormField(id, error, { required, label })
   const userActionsCtx = useUserActionsContext()
   usePageFieldRegistration(id)
 
@@ -37,13 +38,19 @@ export function TextInput({ id, label, className, required, error, type = 'text'
     externalOnChange?.(e)
   }
 
+  const handleAnimationStart: React.AnimationEventHandler<HTMLInputElement> = (e) => {
+    if (e.animationName === AUTOFILL_ANIMATION_NAME) {
+      userActionsCtx?.reportFieldActivity(id, { hasCompletedInteraction: true, allTrusted: true })
+    }
+  }
+
   const handleBlur: React.FocusEventHandler<HTMLInputElement> = (e) => {
     interaction.handlers.onBlur(e)
     duration.handlers.onBlur(e)
     triggerValidation(e.currentTarget.value)
     userActionsCtx?.reportFieldActivity(
       id,
-      { hasCompletedInteraction: interaction.hasCompletedInteraction, allTrusted: interaction.allTrusted },
+      interaction.getInteractionState(),
       { isSuspicious: duration.isSuspicious, changeCount: duration.changeCount, minKeystrokeInterval: duration.minKeystrokeInterval }
     )
     externalOnBlur?.(e)
@@ -57,13 +64,16 @@ export function TextInput({ id, label, className, required, error, type = 'text'
       </label>
       <input
         id={id}
+        name={id}
         type={type}
+        className="sform-input"
         required={required}
         aria-required={required}
         aria-describedby={`${id}-error`}
         onFocus={handleFocus}
         onChange={handleChange}
         onBlur={handleBlur}
+        onAnimationStart={handleAnimationStart}
         {...inputRest}
       />
       <InlineError fieldId={id} error={fieldError} />

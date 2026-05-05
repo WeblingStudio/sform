@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect } from 'react'
 import { useUserActionsContext } from '../../context/UserActionsContext'
 
 interface HoneypotProps {
@@ -19,10 +19,16 @@ const hiddenStyle: React.CSSProperties = {
   overflow: 'hidden',
 }
 
-export function Honeypot({ fieldName = 'website' }: HoneypotProps) {
+export function Honeypot({ fieldName = 'sform-default-value' }: HoneypotProps) {
   // Label text matches the field name so bots that parse label text see a realistic field
   const labelText = fieldName.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
   const userActionsCtx = useUserActionsContext()
+
+  // Register field name on mount so useSecureSubmit can check the submit value directly,
+  // catching bots that set input.value without triggering onChange.
+  useEffect(() => {
+    userActionsCtx?.registerHoneypotField(fieldName)
+  }, [])
 
   return (
     // aria-hidden: real users must never know this field exists.

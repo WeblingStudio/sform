@@ -8,6 +8,7 @@ import { Options } from './Options'
 import { InlineError } from '../errors/InlineError'
 import type { OptionItem } from '../../types'
 import { joinClasses } from '../../utils/class'
+import { AUTOFILL_ANIMATION_NAME } from '../../utils/autofill'
 
 interface SelectInputProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
   id: string
@@ -23,7 +24,7 @@ export function SelectInput({ id, label, options, className, required, placehold
 
   const interaction = useInteractionCheck<HTMLSelectElement>()
   const { encryptedOptions, decryptTrusted } = useEncryptedOptions(options)
-  const { fieldError, triggerValidation, setFormValue } = useFormField(id, error)
+  const { fieldError, triggerValidation, setFormValue } = useFormField(id, error, { required, label })
   const userActionsCtx = useUserActionsContext()
   usePageFieldRegistration(id)
 
@@ -46,13 +47,16 @@ export function SelectInput({ id, label, options, className, required, placehold
     }
   }
 
+  const handleAnimationStart: React.AnimationEventHandler<HTMLSelectElement> = (e) => {
+    if (e.animationName === AUTOFILL_ANIMATION_NAME) {
+      userActionsCtx?.reportFieldActivity(id, { hasCompletedInteraction: true, allTrusted: true })
+    }
+  }
+
   const handleBlur: React.FocusEventHandler<HTMLSelectElement> = (e) => {
     interaction.handlers.onBlur(e)
     triggerValidation(lastRealValueRef.current)
-    userActionsCtx?.reportFieldActivity(id, {
-      hasCompletedInteraction: interaction.hasCompletedInteraction,
-      allTrusted: interaction.allTrusted,
-    })
+    userActionsCtx?.reportFieldActivity(id, interaction.getInteractionState())
     externalOnBlur?.(e)
   }
 
@@ -64,6 +68,8 @@ export function SelectInput({ id, label, options, className, required, placehold
       </label>
       <select
         id={id}
+        name={id}
+        className="sform-select"
         required={required}
         aria-required={required}
         aria-describedby={`${id}-error`}
@@ -71,6 +77,7 @@ export function SelectInput({ id, label, options, className, required, placehold
         onFocus={handleFocus}
         onChange={handleChange}
         onBlur={handleBlur}
+        onAnimationStart={handleAnimationStart}
         {...selectRest}
       >
         {interaction.hasReceivedFocus && (

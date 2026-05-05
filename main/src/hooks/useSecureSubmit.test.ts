@@ -50,24 +50,48 @@ describe('useSecureSubmit', () => {
   })
 
   describe('honeypot fill', () => {
-    it('returns false after a honeypot field is filled', () => {
+    it('returns false after a honeypot field is filled via onChange', () => {
       const { result } = renderHook(() => useCombo({}), { wrapper: makeWrapper() })
       act(() => { result.current.ctx!.reportHoneypotFill('website') })
       expect(result.current.secure.isSubmissionSafe({})).toBe(false)
     })
+
+    it('returns false when a registered honeypot field has a value in submitValues', () => {
+      const { result } = renderHook(() => useCombo({}), { wrapper: makeWrapper() })
+      act(() => { result.current.ctx!.registerHoneypotField('website') })
+      expect(result.current.secure.isSubmissionSafe({ website: 'somevalue' })).toBe(false)
+    })
+
+    it('returns true when a registered honeypot field is empty in submitValues', () => {
+      const { result } = renderHook(() => useCombo({}), { wrapper: makeWrapper() })
+      act(() => { result.current.ctx!.registerHoneypotField('website') })
+      expect(result.current.secure.isSubmissionSafe({ website: '' })).toBe(true)
+    })
   })
 
   describe('suspicious activity', () => {
-    it('returns false when hasSuspiciousActivity is true', () => {
+    it('returns false when machine-speed keystrokes are detected', () => {
       const { result } = renderHook(() => useCombo({}), { wrapper: makeWrapper() })
       act(() => {
         result.current.ctx!.reportFieldActivity(
           'email',
-          { hasCompletedInteraction: true, allTrusted: false }, // allTrusted false → everUntrusted
-          { isSuspicious: false, changeCount: 1, minKeystrokeInterval: null }
+          { hasCompletedInteraction: true, allTrusted: true },
+          { isSuspicious: true, changeCount: 10, minKeystrokeInterval: 20 }
         )
       })
       expect(result.current.secure.isSubmissionSafe({})).toBe(false)
+    })
+
+    it('returns true when only untrusted events are present (autofill / password manager)', () => {
+      const { result } = renderHook(() => useCombo({}), { wrapper: makeWrapper() })
+      act(() => {
+        result.current.ctx!.reportFieldActivity(
+          'email',
+          { hasCompletedInteraction: true, allTrusted: false }, // everUntrusted — telemetry only
+          { isSuspicious: false, changeCount: 1, minKeystrokeInterval: null }
+        )
+      })
+      expect(result.current.secure.isSubmissionSafe({})).toBe(true)
     })
   })
 
@@ -125,6 +149,57 @@ describe('useSecureSubmit', () => {
       })
       const submitValues: FormValues = { name: 'Alice', email: null }
       expect(result.current.secure.isSubmissionSafe(submitValues)).toBe(true)
+    })
+  })
+
+  describe('pre-loaded fields (getBaselineValues)', () => {
+    it('returns true when a valued field matches the committed baseline and has no audit entry', () => {
+      const { result } = renderHook(
+        () => useSecureSubmit({
+          errorsConfig: SIMPLE_CONFIG,
+          getBaselineValues: () => ({ name: 'Alice', email: 'a@b.com' }),
+        }),
+        { wrapper: makeWrapper() }
+      )
+      expect(result.current.isSubmissionSafe({ name: 'Alice', email: 'a@b.com' })).toBe(true)
+    })
+
+    it('returns false when a valued field differs from the baseline and has no audit entry', () => {
+      const { result } = renderHook(
+        () => useSecureSubmit({
+          errorsConfig: SIMPLE_CONFIG,
+          getBaselineValues: () => ({ name: 'Alice', email: 'a@b.com' }),
+        }),
+        { wrapper: makeWrapper() }
+      )
+      // email was changed from the baseline — requires an audit entry
+      expect(result.current.isSubmissionSafe({ name: 'Alice', email: 'new@b.com' })).toBe(false)
+    })
+
+    it('returns true when a field differs from baseline and has a completed audit entry', () => {
+      const { result } = renderHook(
+        () => ({
+          ctx: useUserActionsContext(),
+          secure: useSecureSubmit({
+            errorsConfig: SIMPLE_CONFIG,
+            getBaselineValues: () => ({ name: 'Alice', email: 'a@b.com' }),
+          }),
+        }),
+        { wrapper: makeWrapper() }
+      )
+      act(() => {
+        result.current.ctx!.reportFieldActivity('email', { hasCompletedInteraction: true, allTrusted: true })
+      })
+      expect(result.current.secure.isSubmissionSafe({ name: 'Alice', email: 'new@b.com' })).toBe(true)
+    })
+
+    it('returns true for all fields when no getBaselineValues is provided and all have audit entries', () => {
+      const { result } = renderHook(() => useCombo(SIMPLE_CONFIG), { wrapper: makeWrapper() })
+      act(() => {
+        result.current.ctx!.reportFieldActivity('name', { hasCompletedInteraction: true, allTrusted: true })
+        result.current.ctx!.reportFieldActivity('email', { hasCompletedInteraction: true, allTrusted: true })
+      })
+      expect(result.current.secure.isSubmissionSafe({ name: 'Alice', email: 'a@b.com' })).toBe(true)
     })
   })
 })

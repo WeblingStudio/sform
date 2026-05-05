@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react'
+import React, { useCallback, useEffect } from 'react'
 import { usePreventSpamClicks } from '../../hooks/usePreventSpamClicks'
 import { useUserActionsContext } from '../../context/UserActionsContext'
 import { joinClasses } from '../../utils/class'
@@ -24,16 +24,34 @@ export function Button({
   const { isLocked, clickCount, onClickWrapper, reset } = usePreventSpamClicks()
   const userActionsCtx = useUserActionsContext()
 
+  const handleButtonClick = useCallback(
+    (e: React.MouseEvent<HTMLButtonElement>) => {
+      if (type === 'submit') {
+        // e.preventDefault() + requestSubmit() is required because React 18 flushes
+        // setIsLocked(true) synchronously inside onClickWrapper, disabling the button
+        // before the browser fires the submit event. requestSubmit() fires the submit
+        // event after the handler returns, bypassing that timing issue.
+        e.preventDefault()
+        const form = e.currentTarget.form
+        console.log('Submit button clicked - triggering form submit')
+        onClickWrapper(externalOnClick)(e)
+        form?.requestSubmit()
+      } else {
+        console.log('Button clicked - executing wrapped onClick handler')
+        onClickWrapper(externalOnClick)(e)
+      }
+    },
+    [externalOnClick, onClickWrapper, type]
+  )
+
   useEffect(() => {
     if (clickCount > 0) userActionsCtx?.reportSpamClicks(clickCount)
   }, [clickCount, userActionsCtx])
 
   useEffect(() => {
     if (isLocked && !isLoading) {
-      // Re-enable button when loading state is removed. This covers the common case where
-      // the parent component manages loading state and allows retry after an async action.
-      // FUTURE: more robust reset via FormErrorsContext when validation errors are present on submit.
-      reset() // Call reset to re-enable the button and clear click count.
+      reset()
+      console.log('Button unlocked - ready for new clicks')
     }
   }, [isLocked, isLoading])
 
@@ -43,7 +61,7 @@ export function Button({
       disabled={disabled || isLoading || isLocked}
       aria-busy={isLoading ? 'true' : undefined}
       className={joinClasses('sform-btn', `sform-btn--${variant}`, className)}
-      onClick={onClickWrapper(externalOnClick)}
+      onClick={handleButtonClick}
       {...buttonRest}
     >
       {isLoading ? (

@@ -29,7 +29,7 @@ export function RadioInput({ id, legend, options, className, required, value, on
   // radio inputs, and onChange is wrapped below before threading into Options.
   const interaction = useInteractionCheck<HTMLFieldSetElement>()
   const { encryptedOptions, decryptTrusted, encryptToToken } = useEncryptedOptions(options)
-  const { fieldError, triggerValidation, setFormValue } = useFormField(id, error)
+  const { fieldError, triggerValidation, setFormValue } = useFormField(id, error, { required, label: legend })
   const userActionsCtx = useUserActionsContext()
   usePageFieldRegistration(id)
 
@@ -45,10 +45,7 @@ export function RadioInput({ id, legend, options, className, required, value, on
   const handleBlur: React.FocusEventHandler<HTMLFieldSetElement> = (e) => {
     interaction.handlers.onBlur(e)
     triggerValidation(lastRealValueRef.current)
-    userActionsCtx?.reportFieldActivity(id, {
-      hasCompletedInteraction: interaction.hasCompletedInteraction,
-      allTrusted: interaction.allTrusted,
-    })
+    userActionsCtx?.reportFieldActivity(id, interaction.getInteractionState())
     externalOnBlur?.(e)
   }
 
@@ -73,6 +70,7 @@ export function RadioInput({ id, legend, options, className, required, value, on
   return (
     <fieldset
       id={id}
+      name={id}
       className={joinClasses('sform-field sform-field--radio', className)}
       aria-describedby={`${id}-error`}
       aria-required={required}

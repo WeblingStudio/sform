@@ -8,10 +8,14 @@ import type { InlineMode } from '../../context/FormErrorsContext'
 import type { FormStateResult } from '../../hooks/useFormState'
 import type { FormErrorsConfig, FormValues } from '../../types'
 import { joinClasses } from '../../utils/class'
+import { reportAutofillFields } from '../../utils/autofill'
 
 export interface FormSubmitSecurity {
   csrfHeaders: Record<string, string>
   spamClickCount: number
+  // True if any field event had isTrusted=false (autofill, password managers, extensions).
+  // Not a bot signal — provided for consumer telemetry only.
+  hasUntrustedEvents: boolean
 }
 
 const NOOP_SET_VALUE = (_fieldId: string, _value: unknown): void => {}
@@ -60,7 +64,11 @@ function FormCore({
   const validation = useFormValidation(errorsConfig)
   const [hasSubmitted, setHasSubmitted] = useState(false)
   const userActionsCtx = useUserActionsContext()
-  const { isSubmissionSafe, csrfHeaders } = useSecureSubmit({ errorsConfig, csrfToken })
+  const { isSubmissionSafe, csrfHeaders } = useSecureSubmit({
+    errorsConfig: validation.mergedConfig,
+    csrfToken,
+    getBaselineValues: formState?.getBaselineValues,
+  })
 
   const formValues = formState?.values ?? EMPTY_FORM_VALUES
   const setFormValue = formState?.setValue ?? NOOP_SET_VALUE
@@ -72,17 +80,31 @@ function FormCore({
 
   const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
+    console.log('[Form] handleSubmit fired')
+    // Belt-and-suspenders autofill reporting: catches fields where the CSS animation
+    // didn't fire (stylesheet not imported, Firefox :autofill vs :-webkit-autofill, or
+    // autofill applied before event listeners attached). Runs before isSubmissionSafe
+    // so autofilled fields are already marked as completed in the audit log.
+    reportAutofillFields(e.currentTarget, userActionsCtx)
     // Use tracked state when available; fall back to FormData for uncontrolled forms.
     // Unchecked checkboxes are absent from FormData and validated as '' via validateAll's ?? '' fallback.
     const submitValues: FormValues = formState
       ? formState.values
       : Object.fromEntries(new FormData(e.currentTarget))
+    console.log('[Form] submitValues:', submitValues)
     const isClean = validation.validateAll(submitValues)
+    console.log('[Form] isClean:', isClean)
     setHasSubmitted(true)
 
     if (!isClean) return
-    if (!isSubmissionSafe(submitValues)) return
-    onSubmit?.(e, { csrfHeaders, spamClickCount: userActionsCtx?.spamClickCount ?? 0 })
+    const isSafe = isSubmissionSafe(submitValues)
+    console.log('[Form] isSafe:', isSafe)
+    if (!isSafe) return
+    onSubmit?.(e, {
+      csrfHeaders,
+      spamClickCount: userActionsCtx?.spamClickCount ?? 0,
+      hasUntrustedEvents: userActionsCtx?.hasUntrustedEvents ?? false,
+    })
   }
 
   return (

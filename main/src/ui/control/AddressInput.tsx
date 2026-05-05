@@ -30,6 +30,7 @@ export function AddressInput({ id, legend = 'Address', className, required, erro
   return (
     <fieldset
       id={id}
+      name={id}
       className={joinClasses('sform-field sform-field--address', className)}
       aria-describedby={`${id}-error`}
       {...rest}

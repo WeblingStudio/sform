@@ -13,15 +13,11 @@ export interface InteractionCheckResult<T extends HTMLElement = HTMLInputElement
   // True on the first trusted onFocus — used to gate options out of the DOM until
   // a real user interaction, preventing programmatic scraping. Monotonic: never unset.
   hasReceivedFocus: boolean
-  // True once the field has received a genuine focus → change → blur sequence.
-  // Only set, never unset. A field confirmed as human-touched stays confirmed.
-  // FUTURE: reported to UserActionsContext; read by useSecureSubmit to gate submission.
-  hasCompletedInteraction: boolean
-  // False if any event in the most recent complete session (focus → change → blur) was
-  // not isTrusted. Recovers to true after a fully trusted session, so a user who
-  // previously interacted via devtools can regain trust by completing a clean UI interaction.
-  // FUTURE: reported to UserActionsContext; read by useSecureSubmit to gate submission.
-  allTrusted: boolean
+  // Returns the synchronously-updated interaction state after any handler call.
+  // Read this in handleBlur rather than storing hasCompletedInteraction/allTrusted as
+  // separate reactive properties — the state setters called inside onBlur haven't
+  // committed by the time the component reads back from the hook in the same handler.
+  getInteractionState: () => { hasCompletedInteraction: boolean; allTrusted: boolean }
 }
 
 export function useInteractionCheck<T extends HTMLElement = HTMLInputElement>(): InteractionCheckResult<T> {
@@ -31,10 +27,12 @@ export function useInteractionCheck<T extends HTMLElement = HTMLInputElement>():
   // Ref guard prevents repeated setHasReceivedFocus calls on every focus, keeping
   // the onFocus useCallback dep array empty (closes only over refs and state setters).
   const hasReceivedFocusRef = useRef(false)
+  const hasCompletedInteractionRef = useRef(false)
+  // allTrustedRef mirrors session trust state. True initially; set false on any
+  // untrusted onChange; recovers to true after a fully trusted focus→change→blur.
+  const allTrustedRef = useRef(true)
 
   const [hasReceivedFocus, setHasReceivedFocus] = useState(false)
-  const [hasCompletedInteraction, setHasCompletedInteraction] = useState(false)
-  const [allTrusted, setAllTrusted] = useState(true)
 
   // Handlers close only over refs (stable) and state setters (stable)
   // Empty dep arrays are correct
@@ -50,7 +48,7 @@ export function useInteractionCheck<T extends HTMLElement = HTMLInputElement>():
   const onChange = useCallback<React.ChangeEventHandler<T>>((e) => {
     const trustedEvent = e.nativeEvent.isTrusted
     hasTrustedChange.current = trustedEvent
-    if (!trustedEvent) setAllTrusted(false)
+    if (!trustedEvent) allTrustedRef.current = false
   }, [])
 
   const onBlur = useCallback<React.FocusEventHandler<T>>((e) => {
@@ -58,14 +56,22 @@ export function useInteractionCheck<T extends HTMLElement = HTMLInputElement>():
     const sessionFullyTrusted = hasTrustedFocus.current && hasTrustedChange.current && trustedEvent
 
     // Recover trust after a fully clean session; revoke on any untrusted event
-    setAllTrusted(sessionFullyTrusted)
-    if (sessionFullyTrusted) setHasCompletedInteraction(true)
+    allTrustedRef.current = sessionFullyTrusted
+    if (sessionFullyTrusted) hasCompletedInteractionRef.current = true
   }, [])
+
+  const getInteractionState = useCallback(
+    () => ({
+      hasCompletedInteraction: hasCompletedInteractionRef.current,
+      allTrusted: allTrustedRef.current,
+    }),
+    []
+  )
 
   const handlers = useMemo(
     () => ({ onFocus, onChange, onBlur }),
     [onFocus, onChange, onBlur]
   )
 
-  return { handlers, hasReceivedFocus, hasCompletedInteraction, allTrusted }
+  return { handlers, hasReceivedFocus, getInteractionState }
 }

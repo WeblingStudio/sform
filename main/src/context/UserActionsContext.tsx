@@ -24,11 +24,19 @@ export interface UserActionsContextValue {
     duration?: { isSuspicious: boolean; changeCount: number; minKeystrokeInterval: number | null }
   ) => void
   reportHoneypotFill: (fieldName: string) => void
+  // Called by <Honeypot> on mount so useSecureSubmit can check submit values directly,
+  // catching bots that set DOM values without triggering onChange.
+  registerHoneypotField: (fieldName: string) => void
   reportSpamClicks: (clickCount: number) => void
   hasHoneypotFill: boolean
+  // Hard gate: sub-50ms keystrokes detected (isSuspiciousEver). Strong bot signal.
   hasSuspiciousActivity: boolean
+  // Telemetry only: any event had isTrusted=false (everUntrusted). Legitimate sources
+  // include browser autofill, password managers, and extensions — not a bot signal.
+  hasUntrustedEvents: boolean
   spamClickCount: number
   getFieldEntry: (fieldId: string) => FieldAuditEntry | undefined
+  getHoneypotFields: () => string[]
 }
 
 const UserActionsContext = createContext<UserActionsContextValue | null>(null)
@@ -39,11 +47,14 @@ interface UserActionsProviderProps {
 
 export function UserActionsProvider({ children }: UserActionsProviderProps) {
   const fieldEntriesRef = useRef<Record<string, FieldAuditEntry>>({})
-  // Shadows hasSuspiciousActivity state to avoid redundant setState calls in reportFieldActivity
+  const honeypotFieldsRef = useRef<Set<string>>(new Set())
+  // Ref shadows for each monotonic flag — avoid redundant setState calls in reportFieldActivity
   const hasSuspiciousActivityRef = useRef(false)
+  const hasUntrustedEventsRef = useRef(false)
 
   const [hasHoneypotFill, setHasHoneypotFill] = useState(false)
   const [hasSuspiciousActivity, setHasSuspiciousActivity] = useState(false)
+  const [hasUntrustedEvents, setHasUntrustedEvents] = useState(false)
   const [spamClickCount, setSpamClickCount] = useState(0)
 
   const reportFieldActivity = useCallback(
@@ -56,12 +67,13 @@ export function UserActionsProvider({ children }: UserActionsProviderProps) {
       const everUntrusted = (existing?.everUntrusted ?? false) || !interaction.allTrusted
       const isSuspiciousEver = (existing?.isSuspiciousEver ?? false) || (duration?.isSuspicious ?? false)
 
-      // Trim one non-suspicious entry before inserting a brand-new field ID
+      // Trim one non-suspicious entry before inserting a brand-new field ID.
+      // Only isSuspiciousEver entries are preserved — everUntrusted is telemetry and can be evicted.
       if (!existing && Object.keys(fieldEntriesRef.current).length >= MAX_ENTRIES) {
         for (const key of Object.keys(fieldEntriesRef.current)) {
           const e = fieldEntriesRef.current[key]
           if (!e) continue
-          if (!e.isSuspiciousEver && !e.everUntrusted) {
+          if (!e.isSuspiciousEver) {
             const { [key]: _dropped, ...rest } = fieldEntriesRef.current
             fieldEntriesRef.current = rest
             break
@@ -84,9 +96,13 @@ export function UserActionsProvider({ children }: UserActionsProviderProps) {
         },
       }
 
-      if ((everUntrusted || isSuspiciousEver) && !hasSuspiciousActivityRef.current) {
+      if (isSuspiciousEver && !hasSuspiciousActivityRef.current) {
         hasSuspiciousActivityRef.current = true
         setHasSuspiciousActivity(true)
+      }
+      if (everUntrusted && !hasUntrustedEventsRef.current) {
+        hasUntrustedEventsRef.current = true
+        setHasUntrustedEvents(true)
       }
     },
     []
@@ -94,6 +110,14 @@ export function UserActionsProvider({ children }: UserActionsProviderProps) {
 
   const reportHoneypotFill = useCallback((_fieldName: string) => {
     setHasHoneypotFill(true)
+  }, [])
+
+  const registerHoneypotField = useCallback((fieldName: string) => {
+    honeypotFieldsRef.current.add(fieldName)
+  }, [])
+
+  const getHoneypotFields = useCallback((): string[] => {
+    return Array.from(honeypotFieldsRef.current)
   }, [])
 
   // Keep the highest count seen — a reset + retry shouldn't erase a prior spam burst.
@@ -110,13 +134,16 @@ export function UserActionsProvider({ children }: UserActionsProviderProps) {
     () => ({
       reportFieldActivity,
       reportHoneypotFill,
+      registerHoneypotField,
       reportSpamClicks,
       hasHoneypotFill,
       hasSuspiciousActivity,
+      hasUntrustedEvents,
       spamClickCount,
       getFieldEntry,
+      getHoneypotFields,
     }),
-    [reportFieldActivity, reportHoneypotFill, reportSpamClicks, hasHoneypotFill, hasSuspiciousActivity, spamClickCount, getFieldEntry]
+    [reportFieldActivity, reportHoneypotFill, registerHoneypotField, reportSpamClicks, hasHoneypotFill, hasSuspiciousActivity, hasUntrustedEvents, spamClickCount, getFieldEntry, getHoneypotFields]
   )
 
   return <UserActionsContext.Provider value={value}>{children}</UserActionsContext.Provider>

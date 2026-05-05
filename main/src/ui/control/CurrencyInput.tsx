@@ -6,6 +6,7 @@ import { usePageFieldRegistration } from '../../hooks/usePageFieldRegistration'
 import { useUserActionsContext } from '../../context/UserActionsContext'
 import { InlineError } from '../errors/InlineError'
 import { joinClasses } from '../../utils/class'
+import { AUTOFILL_ANIMATION_NAME } from '../../utils/autofill'
 import {
   sanitizeCurrencyInput,
   parseCurrencyValue,
@@ -57,7 +58,7 @@ export function CurrencyInput({
 
   const interaction = useInteractionCheck()
   const duration = useEntryDuration()
-  const { fieldError, triggerValidation, setFormValue } = useFormField(id, error)
+  const { fieldError, triggerValidation, setFormValue } = useFormField(id, error, { required, label })
   const userActionsCtx = useUserActionsContext()
   usePageFieldRegistration(id)
 
@@ -108,6 +109,12 @@ export function CurrencyInput({
     externalOnChange?.(e)
   }
 
+  const handleAnimationStart: React.AnimationEventHandler<HTMLInputElement> = (e) => {
+    if (e.animationName === AUTOFILL_ANIMATION_NAME) {
+      userActionsCtx?.reportFieldActivity(id, { hasCompletedInteraction: true, allTrusted: true })
+    }
+  }
+
   const handleBlur: React.FocusEventHandler<HTMLInputElement> = (e) => {
     isEditingRef.current = false
     interaction.handlers.onBlur(e)
@@ -126,7 +133,7 @@ export function CurrencyInput({
 
     userActionsCtx?.reportFieldActivity(
       id,
-      { hasCompletedInteraction: interaction.hasCompletedInteraction, allTrusted: interaction.allTrusted },
+      interaction.getInteractionState(),
       { isSuspicious: duration.isSuspicious, changeCount: duration.changeCount, minKeystrokeInterval: duration.minKeystrokeInterval }
     )
     externalOnBlur?.(e)
@@ -145,7 +152,9 @@ export function CurrencyInput({
         </span>
         <input
           id={id}
+          name={id}
           type="text"
+          className="sform-input"
           inputMode="decimal"
           autoComplete="transaction-amount"
           required={required}
@@ -156,6 +165,7 @@ export function CurrencyInput({
           onFocus={handleFocus}
           onChange={handleChange}
           onBlur={handleBlur}
+          onAnimationStart={handleAnimationStart}
           {...inputRest}
         />
       </div>

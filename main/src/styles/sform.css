@@ -1,0 +1,14 @@
+/* Autofill detection
+ * Triggers an animationstart event on .sform-input and .sform-select elements
+ * when the browser applies native autofill. Input components listen for this
+ * animation name to mark autofilled fields as having a completed interaction.
+ */
+@keyframes sform-autofill-start { from {} to {} }
+
+.sform-input:-webkit-autofill,
+.sform-input:autofill,
+.sform-select:-webkit-autofill,
+.sform-select:autofill {
+  animation-name: sform-autofill-start;
+  animation-duration: 1ms;
+}

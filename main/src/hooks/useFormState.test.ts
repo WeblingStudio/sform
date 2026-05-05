@@ -179,4 +179,28 @@ describe('useFormState', () => {
       expect(result.current.isDirty).toBe(true)
     })
   })
+
+  describe('getBaselineValues', () => {
+    it('returns empty object when no initialValues provided', () => {
+      const { result } = renderHook(() => useFormState())
+      expect(result.current.getBaselineValues()).toEqual({})
+    })
+
+    it('returns the initial values provided at mount', () => {
+      const { result } = renderHook(() => useFormState({ name: 'Alice' }))
+      expect(result.current.getBaselineValues()).toEqual({ name: 'Alice' })
+    })
+
+    it('returns the committed baseline after commit, not the mount values', () => {
+      const { result } = renderHook(() => useFormState({ name: 'Alice' }))
+      act(() => result.current.commit({ name: 'Bob', email: 'bob@example.com' }))
+      expect(result.current.getBaselineValues()).toEqual({ name: 'Bob', email: 'bob@example.com' })
+    })
+
+    it('is not affected by setValue — editing does not change the baseline', () => {
+      const { result } = renderHook(() => useFormState({ name: 'Alice' }))
+      act(() => result.current.setValue('name', 'Edited'))
+      expect(result.current.getBaselineValues()).toEqual({ name: 'Alice' })
+    })
+  })
 })

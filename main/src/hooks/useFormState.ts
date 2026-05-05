@@ -14,6 +14,9 @@ export interface FormStateResult {
   isDirty: boolean
   // Commit the current values as the new baseline, resetting the dirty state.
   commit: (newBaseline: FormValues) => void
+  // Returns the current committed baseline synchronously. Used by useSecureSubmit
+  // to distinguish pre-loaded field values from values filled without user interaction.
+  getBaselineValues: () => FormValues
 }
 
 export function useFormState(initialValues: FormValues = {}): FormStateResult {
@@ -40,6 +43,8 @@ export function useFormState(initialValues: FormValues = {}): FormStateResult {
     setValuesState(newBaseline)
   }, [])
 
+  const getBaselineValues = useCallback((): FormValues => initialRef.current, [])
+
   const isDirty = useMemo(() => {
     const init = initialRef.current
     const allKeys = new Set([...Object.keys(values), ...Object.keys(init)])
@@ -47,7 +52,7 @@ export function useFormState(initialValues: FormValues = {}): FormStateResult {
   }, [values])
 
   return useMemo(
-    () => ({ values, setValue, setValues, reset, commit, isDirty }),
-    [values, setValue, setValues, reset, commit, isDirty]
+    () => ({ values, setValue, setValues, reset, commit, getBaselineValues, isDirty }),
+    [values, setValue, setValues, reset, commit, getBaselineValues, isDirty]
   )
 }

@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
-import type { FormErrorsConfig, FormValues } from '../types'
+import type { FormErrorsConfig, FormValues, ValidationEntry } from '../types'
 
 // A single field's active error. Carries both the inline message (from callback)
 // and the list label (from ValidationEntry) so consumers don't need to re-derive either.
@@ -28,14 +28,41 @@ export interface FormValidationResult {
   // Convenience accessor for ErrorList: returns all fields with active errors
   // in the order they appear in the config.
   getErrorEntries: () => Array<{ fieldId: string; label: string }>
+  // Static errorsConfig merged with dynamically registered field rules.
+  // Static entries override dynamic ones. Passed to useSecureSubmit so the
+  // interaction-completeness check covers auto-required fields too.
+  mergedConfig: FormErrorsConfig
+  // Register validation rules for a field at mount time. Called by useFormField
+  // when a field has required=true. Static errorsConfig takes precedence.
+  registerDynamicField: (fieldId: string, entries: ValidationEntry[]) => void
+  // Remove dynamically registered rules on unmount (e.g. conditional fields).
+  deregisterDynamicField: (fieldId: string) => void
 }
 
 export function useFormValidation(config: FormErrorsConfig): FormValidationResult {
   const [errors, setErrors] = useState<Record<string, FieldError | null>>({})
+  const [dynamicConfig, setDynamicConfig] = useState<FormErrorsConfig>({})
+
+  // Static config takes precedence — explicit errorsConfig overrides auto-required rules.
+  const mergedConfig = useMemo(
+    () => ({ ...dynamicConfig, ...config }),
+    [dynamicConfig, config]
+  )
+
+  const registerDynamicField = useCallback((fieldId: string, entries: ValidationEntry[]) => {
+    setDynamicConfig((prev) => ({ ...prev, [fieldId]: entries }))
+  }, [])
+
+  const deregisterDynamicField = useCallback((fieldId: string) => {
+    setDynamicConfig((prev) => {
+      const { [fieldId]: _removed, ...rest } = prev
+      return rest
+    })
+  }, [])
 
   const runField = useCallback(
     (fieldId: string, value: unknown, formValues: FormValues): FieldError | null => {
-      const rules = config[fieldId]
+      const rules = mergedConfig[fieldId]
       if (!rules?.length) return null
 
       for (const rule of rules) {
@@ -46,7 +73,7 @@ export function useFormValidation(config: FormErrorsConfig): FormValidationResul
       }
       return null
     },
-    [config]
+    [mergedConfig]
   )
 
   const validate = useCallback(
@@ -63,7 +90,7 @@ export function useFormValidation(config: FormErrorsConfig): FormValidationResul
       const next: Record<string, FieldError | null> = {}
       let clean = true
 
-      for (const fieldId of Object.keys(config)) {
+      for (const fieldId of Object.keys(mergedConfig)) {
         const error = runField(fieldId, formValues[fieldId] ?? '', formValues)
         next[fieldId] = error
         if (error) clean = false
@@ -72,7 +99,7 @@ export function useFormValidation(config: FormErrorsConfig): FormValidationResul
       setErrors(next)
       return clean
     },
-    [config, runField]
+    [mergedConfig, runField]
   )
 
   const clearError = useCallback((fieldId: string) => {
@@ -88,10 +115,10 @@ export function useFormValidation(config: FormErrorsConfig): FormValidationResul
 
   const getErrorEntries = useCallback(
     (): Array<{ fieldId: string; label: string }> =>
-      Object.keys(config)
+      Object.keys(mergedConfig)
         .filter((fieldId) => errors[fieldId] != null)
         .map((fieldId) => ({ fieldId, label: errors[fieldId]!.label })),
-    [config, errors]
+    [mergedConfig, errors]
   )
 
   const hasErrors = useMemo(
@@ -100,7 +127,11 @@ export function useFormValidation(config: FormErrorsConfig): FormValidationResul
   )
 
   return useMemo(
-    () => ({ errors, hasErrors, validate, validateAll, clearError, clearAll, getInlineError, getErrorEntries }),
-    [errors, hasErrors, validate, validateAll, clearError, clearAll, getInlineError, getErrorEntries]
+    () => ({
+      errors, hasErrors, validate, validateAll, clearError, clearAll,
+      getInlineError, getErrorEntries, mergedConfig, registerDynamicField, deregisterDynamicField,
+    }),
+    [errors, hasErrors, validate, validateAll, clearError, clearAll,
+      getInlineError, getErrorEntries, mergedConfig, registerDynamicField, deregisterDynamicField]
   )
 }

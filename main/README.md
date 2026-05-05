@@ -339,7 +339,7 @@ Composite input rendering street, street2, city, state, postal, and country sub-
 <Button variant="secondary" onClick={handleCancel}>Cancel</Button>
 ```
 
-Fires the `onClick` handler only on the first click and locks. The button disables automatically to prevent double-submission. Unlocks when `isLoading` transitions from `true` to `false`.
+Fires the `onClick` handler only on the first click and locks. The **button disables automatically** to prevent double-submission. **Unlocks** when `isLoading` transitions from `true` to `false`.
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|

@@ -1,8 +1,24 @@
-import React, { useCallback, useEffect } from 'react'
+import React, { useCallback, useEffect, useRef } from 'react'
 import { usePreventSpamClicks } from '../../hooks/usePreventSpamClicks'
 import { useUserActionsContext } from '../../context/UserActionsContext'
 import { joinClasses } from '../../utils/class'
 
+/**
+ * Submit / action button with two independent behaviours:
+ *
+ * Spam gate (`isLocked` from `usePreventSpamClicks`):
+ *   - Disabled after the first click to prevent double-submission.
+ *   - Extra clicks are counted and reported to `UserActionsContext` for telemetry.
+ *   - Resets automatically when `isLoading` transitions from true → false, signalling
+ *     that the async operation completed and the form is ready for another attempt.
+ *   - If `isLoading` is never provided the gate stays closed for the component lifetime.
+ *     In that case, use `type="button"` with manual state management, or supply `isLoading`.
+ *
+ * Loading state (`isLoading` prop — consumer-owned):
+ *   - Renders a spinner and visually-hidden "Loading…" text; sets `aria-busy`.
+ *   - Contributes to `disabled` independently of the spam gate.
+ *   - The consumer is responsible for setting this based on their async lifecycle.
+ */
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   children: React.ReactNode
   className?: string
@@ -23,6 +39,7 @@ export function Button({
 
   const { isLocked, clickCount, onClickWrapper, reset } = usePreventSpamClicks()
   const userActionsCtx = useUserActionsContext()
+  const prevIsLoadingRef = useRef(isLoading)
 
   const handleButtonClick = useCallback(
     (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -33,11 +50,9 @@ export function Button({
         // event after the handler returns, bypassing that timing issue.
         e.preventDefault()
         const form = e.currentTarget.form
-        console.log('Submit button clicked - triggering form submit')
         onClickWrapper(externalOnClick)(e)
         form?.requestSubmit()
       } else {
-        console.log('Button clicked - executing wrapped onClick handler')
         onClickWrapper(externalOnClick)(e)
       }
     },
@@ -48,12 +63,12 @@ export function Button({
     if (clickCount > 0) userActionsCtx?.reportSpamClicks(clickCount)
   }, [clickCount, userActionsCtx])
 
+  // Reset spam gate only when isLoading transitions true → false (async operation done).
+  // Avoids unlocking on initial render or when isLoading is never provided.
   useEffect(() => {
-    if (isLocked && !isLoading) {
-      reset()
-      console.log('Button unlocked - ready for new clicks')
-    }
-  }, [isLocked, isLoading])
+    if (prevIsLoadingRef.current && !isLoading) reset()
+    prevIsLoadingRef.current = isLoading
+  }, [isLoading])
 
   return (
     <button

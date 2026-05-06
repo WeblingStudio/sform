@@ -16,15 +16,15 @@ export function ProgressNode({ pageIndex, className }: ProgressNodeProps) {
   if (!page) return null
 
   const isActive = pageIndex === ctx.currentPageIndex
-  const isComplete = pageIndex < ctx.currentPageIndex
-  const isReachable = pageIndex <= ctx.furthestPageIndex
+  const isVisited = pageIndex < ctx.currentPageIndex
+  const isReachable = ctx.allowForwardNavigation || pageIndex <= ctx.furthestPageIndex
 
   return (
     <div
       className={joinClasses(
         'sform-progress-node',
         isActive && 'sform-progress-node--active',
-        isComplete && 'sform-progress-node--complete',
+        isVisited && 'sform-progress-node--visited',
         isReachable && 'sform-progress-node--reachable',
         className
       )}
@@ -37,7 +37,7 @@ export function ProgressNode({ pageIndex, className }: ProgressNodeProps) {
         disabled={!isReachable}
         aria-label={page.label}
       >
-        {isComplete ? '✓' : pageIndex + 1}
+        {isVisited ? '✓' : isActive ? '-' : pageIndex + 1}
       </button>
       <span className="sform-progress-node-label" aria-hidden="true">{page.label}</span>
     </div>

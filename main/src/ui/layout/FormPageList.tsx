@@ -1,9 +1,9 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { useFormProgressContext } from '../../context/FormProgressContext'
 import { useFormErrorsContext } from '../../context/FormErrorsContext'
 import { joinClasses } from '../../utils/class'
 
-export type PageProgressState = 'current' | 'complete' | 'enabled' | 'disabled'
+export type PageProgressState = 'current' | 'visited' | 'enabled' | 'disabled'
 
 export interface FormPageListItemProps {
   pageId: string
@@ -27,7 +27,7 @@ function getProgressState(
   allowForwardNavigation: boolean
 ): PageProgressState {
   if (pageIndex === currentPageIndex) return 'current'
-  if (pageIndex <= furthestPageIndex) return 'complete'
+  if (pageIndex <= furthestPageIndex) return 'visited'
   if (allowForwardNavigation || pageIndex === furthestPageIndex + 1) return 'enabled'
   return 'disabled'
 }
@@ -35,6 +35,10 @@ function getProgressState(
 export function FormPageList({ renderItem, allowForwardNavigation = false, className }: FormPageListProps) {
   const progressCtx = useFormProgressContext()
   const errorsCtx = useFormErrorsContext()
+
+  useEffect(() => {
+    progressCtx?.setAllowForwardNavigation(allowForwardNavigation)
+  }, [allowForwardNavigation, progressCtx?.setAllowForwardNavigation])
 
   if (!progressCtx || progressCtx.pages.length === 0) return null
 

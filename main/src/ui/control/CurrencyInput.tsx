@@ -156,7 +156,7 @@ export function CurrencyInput({
           id={id}
           name={id}
           type="text"
-          className="sform-input"
+          className={joinClasses('sform-input', fieldError && 'sform-input--error')}
           inputMode="decimal"
           autoComplete="transaction-amount"
           required={required}
@@ -168,10 +168,6 @@ export function CurrencyInput({
           onChange={handleChange}
           onBlur={handleBlur}
           onAnimationStart={handleAnimationStart}
-          style={{
-            ...inputRest.style,
-            ...(fieldError ? { borderColor: 'var(--sform-color-error)' } : {}),
-          }}
           {...inputRest}
         />
       </div>

@@ -23,6 +23,10 @@ export interface FormProgressContextValue {
   // page change. Read by ErrorList (pageOnly prop) to decide when to surface page errors.
   hasAttemptedPageNavigation: boolean
   recordPageNavAttempt: () => void
+  // When true, all pages are reachable regardless of furthestPageIndex.
+  // Set by FormPageList via setAllowForwardNavigation; read by ProgressNode and goToPage.
+  allowForwardNavigation: boolean
+  setAllowForwardNavigation: (value: boolean) => void
 }
 
 const FormProgressContext = createContext<FormProgressContextValue | null>(null)
@@ -36,6 +40,7 @@ export function FormProgressProvider({ children }: FormProgressProviderProps) {
   const [currentPageIndex, setCurrentPageIndex] = useState(0)
   const [furthestPageIndex, setFurthestPageIndex] = useState(0)
   const [hasAttemptedPageNavigation, setHasAttemptedPageNavigation] = useState(false)
+  const [allowForwardNavigation, setAllowForwardNavigation] = useState(false)
 
   const currentPageIndexRef = useRef(0)
   const furthestPageIndexRef = useRef(0)
@@ -76,7 +81,7 @@ export function FormProgressProvider({ children }: FormProgressProviderProps) {
   const goToPage = useCallback(
     (index: number) => {
       if (index < 0 || index >= totalPageCount) return
-      if (index > furthestPageIndexRef.current + 1) return
+      if (!allowForwardNavigation && index > furthestPageIndexRef.current + 1) return
 
       if (index !== currentPageIndexRef.current) setHasAttemptedPageNavigation(false)
       currentPageIndexRef.current = index
@@ -87,7 +92,7 @@ export function FormProgressProvider({ children }: FormProgressProviderProps) {
         setFurthestPageIndex(index)
       }
     },
-    [totalPageCount]
+    [totalPageCount, allowForwardNavigation]
   )
 
   const nextPage = useCallback(() => {
@@ -117,7 +122,7 @@ export function FormProgressProvider({ children }: FormProgressProviderProps) {
       currentPageIndex,
       furthestPageIndex,
       totalPageCount,
-      percentComplete: totalPageCount <= 1 ? 100 : (currentPageIndex / (totalPageCount - 1)) * 100,
+      percentComplete: totalPageCount <= 1 ? 100 : (furthestPageIndex / (totalPageCount - 1)) * 100,
       isFirstPage: currentPageIndex === 0,
       isLastPage: currentPageIndex === totalPageCount - 1,
       currentPage: pages[currentPageIndex],
@@ -131,8 +136,10 @@ export function FormProgressProvider({ children }: FormProgressProviderProps) {
       getPageIndexForField,
       hasAttemptedPageNavigation,
       recordPageNavAttempt,
+      allowForwardNavigation,
+      setAllowForwardNavigation,
     }),
-    [pages, currentPageIndex, furthestPageIndex, totalPageCount, goToPage, nextPage, prevPage, registerPage, unregisterPage, registerFieldOnPage, getFieldIdsByPageIndex, getPageIndexForField, hasAttemptedPageNavigation, recordPageNavAttempt]
+    [pages, currentPageIndex, furthestPageIndex, totalPageCount, goToPage, nextPage, prevPage, registerPage, unregisterPage, registerFieldOnPage, getFieldIdsByPageIndex, getPageIndexForField, hasAttemptedPageNavigation, recordPageNavAttempt, allowForwardNavigation]
   )
 
   return <FormProgressContext.Provider value={value}>{children}</FormProgressContext.Provider>

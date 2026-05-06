@@ -74,12 +74,9 @@ function CheckboxSingle({
 
   return (
     <div
-      className={joinClasses('sform-field sform-field--checkbox', className)}
+      className={joinClasses('sform-field sform-field--checkbox', fieldError && 'sform-field--error', className)}
       aria-describedby={`${id}-error`}
       aria-required={required}
-      style={{
-        ...(fieldError ? { borderColor: 'var(--sform-color-error)' } : {}),
-      }}
     >
       <input
         type="checkbox"
@@ -160,15 +157,11 @@ function CheckboxGroup({
     <fieldset
       id={id}
       name={id}
-      className={joinClasses('sform-field sform-field--checkbox-group', className)}
+      className={joinClasses('sform-field sform-field--checkbox-group', fieldError && 'sform-fieldset--error', className)}
       aria-describedby={`${id}-error`}
       aria-required={required}
       onFocus={handleFocus}
       onBlur={handleBlur}
-      style={{
-        ...fieldsetRest.style,
-        ...(fieldError ? { borderColor: 'var(--sform-color-error)' } : {}),
-      }}
       {...fieldsetRest}
     >
       <legend>

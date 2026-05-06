@@ -69,7 +69,7 @@ export function TextInput({ id, label, className, required, error, type = 'text'
         id={id}
         name={id}
         type={type}
-        className="sform-input"
+        className={joinClasses('sform-input', fieldError && 'sform-input--error')}
         required={required}
         aria-required={required}
         aria-describedby={`${id}-error`}
@@ -77,10 +77,6 @@ export function TextInput({ id, label, className, required, error, type = 'text'
         onChange={handleChange}
         onBlur={handleBlur}
         onAnimationStart={handleAnimationStart}
-        style={{
-          ...inputRest.style,
-          ...(fieldError ? { borderColor: 'var(--sform-color-error)' } : {}),
-        }}
         {...inputRest}
       />
       <InlineError fieldId={id} error={fieldError} />

@@ -72,15 +72,11 @@ export function RadioInput({ id, legend, options, className, required, value, on
     <fieldset
       id={id}
       name={id}
-      className={joinClasses('sform-field sform-field--radio', className)}
+      className={joinClasses('sform-field sform-field--radio', fieldError && 'sform-fieldset--error', className)}
       aria-describedby={`${id}-error`}
       aria-required={required}
       onFocus={handleFocus}
       onBlur={handleBlur}
-      style={{
-        ...fieldsetRest.style,
-        ...(fieldError ? { borderColor: 'var(--sform-color-error)' } : {}),
-      }}
       {...fieldsetRest}
     >
       <legend>

@@ -59,17 +59,13 @@ export function PasswordInput({ id, label, className, required, error, ...rest }
           id={id}
           name={id}
           type={isVisible ? 'text' : 'password'}
-          className="sform-input"
+          className={joinClasses('sform-input', fieldError && 'sform-input--error')}
           required={required}
           aria-required={required}
           aria-describedby={`${id}-error`}
           onFocus={handleFocus}
           onChange={handleChange}
           onBlur={handleBlur}
-          style={{
-            ...inputRest.style,
-            ...(fieldError ? { borderColor: 'var(--sform-color-error)' } : {}),
-          }}
           {...inputRest}
         />
         <button

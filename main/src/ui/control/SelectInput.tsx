@@ -71,7 +71,7 @@ export function SelectInput({ id, label, options, className, required, placehold
       <select
         id={id}
         name={id}
-        className="sform-select"
+        className={joinClasses('sform-select', fieldError && 'sform-select--error')}
         required={required}
         aria-required={required}
         aria-describedby={`${id}-error`}
@@ -80,10 +80,6 @@ export function SelectInput({ id, label, options, className, required, placehold
         onChange={handleChange}
         onBlur={handleBlur}
         onAnimationStart={handleAnimationStart}
-        style={{
-          ...selectRest.style,
-          ...(fieldError ? { borderColor: 'var(--sform-color-error)' } : {}),
-        }}
         {...selectRest}
       >
         {interaction.hasReceivedFocus && (

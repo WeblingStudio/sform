@@ -52,14 +52,10 @@
 }
 
 @keyframes sform-highlight-error-pulse {
-  0% {
-    border-color: var(--sform-color-error);
-    box-shadow: 0 0 3px -1px var(--sform-color-error);
+  0%, 50% {
     background-color: rgba(211, 47, 47, 0.1);
   }
   100% {
-    border-color: transparent;
-    box-shadow: none;
     background-color: transparent;
   }
 }
@@ -68,5 +64,15 @@
   border-color: var(--sform-color-error);
   box-shadow: 0 0 3px -1px var(--sform-color-error);
   background-color: rgba(211, 47, 47, 0.1);
-  animation: sform-highlight-error-pulse .3s ease-out 0.2s 3;
+  animation: sform-highlight-error-pulse .3s ease-out 0.2s 4;
+}
+
+.sform-input--error,
+.sform-select--error {
+  border-color: var(--sform-color-error);
+}
+
+.sform-fieldset--error,
+.sform-field--error {
+  border-color: var(--sform-color-error);
 }

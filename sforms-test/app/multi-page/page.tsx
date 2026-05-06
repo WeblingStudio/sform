@@ -62,7 +62,7 @@ export default function MultiPagePage() {
           <Form
             formState={formState}
             errorsConfig={errorsConfig}
-            inlineMode="page"
+            inlineMode="submit"
             className='w-full'
             onSubmit={(e, security) => {
               console.log('[CLIENT] [multi-page] Form submitted:', formState.values)

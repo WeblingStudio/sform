@@ -468,7 +468,7 @@ Renders `null` when there are no registered pages or when used outside a `<Form>
 The render prop receives a `FormPageListItemProps` object for each registered page in registration order. Navigation position and validation errors are exposed as separate fields so every combination can be styled independently — for example, a current page with errors, or a completed page that still has errors.
 
 ```ts
-type PageProgressState = 'current' | 'complete' | 'enabled' | 'disabled'
+type PageProgressState = 'current' | 'visited' | 'enabled' | 'disabled'
 
 interface FormPageListItemProps {
   pageId: string              // matches the pageId prop of the corresponding <FormPage>
@@ -485,7 +485,7 @@ interface FormPageListItemProps {
 | Value | Condition |
 |-------|-----------|
 | `'current'` | This page is the currently active page |
-| `'complete'` | Page has been visited and the user has moved past it |
+| `'visited'` | Page has been navigated to before (the user has moved past it) |
 | `'enabled'` | Page is reachable (the next unvisited step) but not yet current |
 | `'disabled'` | Page cannot be navigated to yet |
 
@@ -608,7 +608,7 @@ Horizontal progress bar driven by `FormProgressContext`.
 
 #### ProgressState
 
-Full step-indicator nav listing all pages with their states (current, completed, upcoming).
+Full step-indicator nav listing all pages with their states (current, visited, upcoming).
 
 ```tsx
 <ProgressState />

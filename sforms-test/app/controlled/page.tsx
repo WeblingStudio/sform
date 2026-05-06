@@ -88,9 +88,9 @@ export default function ControlledPage() {
             }}
           >
             <Honeypot />
-            <TextInput id="name" label="Full name" value={formState.values.name as string} required />
-            <TextInput id="email" label="Email" type="email" value={formState.values.email as string} required />
-            <TextInput id="bio" label="Bio" value={formState.values.bio as string} />
+            <TextInput id="name" label="Full name" value={formState.values.name} required />
+            <TextInput id="email" label="Email" type="email" value={formState.values.email} required />
+            <TextInput id="bio" label="Bio" value={formState.values.bio} />
             <div className="flex gap-2 pt-1">
               <Button type="submit" isLoading={isLoading}>Save changes</Button>
               <Button type="button" variant="secondary" onClick={handleReset}>Reset</Button>

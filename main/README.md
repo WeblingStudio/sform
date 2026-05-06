@@ -28,6 +28,7 @@ Components are drop-in replacements for standard HTML inputs. The security check
   - [Multi-page form](#multi-page-form)
   - [Layout with sections, columns, and conditional content](#layout-with-sections-columns-and-conditional-content)
 - [Known limitations](#known-limitations)
+- [Troubleshooting](#troubleshooting)
 - [Contributions](#contributions)
 - [License](#license)
 
@@ -441,13 +442,55 @@ Wraps one step of a multi-page form. Must be inside `<Form>`. Pages register the
 | `pageId` | `string` | Unique identifier for this page. |
 | `label` | `string` | Step label shown in progress indicators. |
 
+> **Multi-page forms require `useFormState`.** Pages are unmounted when not active, so input values are lost on navigation unless `formState` is passed to `<Form>`. Pass `value={formState.values.fieldId}` to each input so its value is restored when the user returns to a completed page. Without controlled values, submitted data is still captured, but fields appear blank on revisit. See the [multi-page form example](#multi-page-form).
+
 #### FormPageList
 
-Wrapper div for a group of `<FormPage>` components.
+Reads registered pages from `FormProgressContext` and renders a list via a render prop. Use it to build tab bars, sidebar navigation, step indicators, or any other page-reference UI.
+
+Renders `null` when there are no registered pages or when used outside a `<Form>`.
 
 ```tsx
-<FormPageList>{/* <FormPage> children */}</FormPageList>
+<FormPageList
+  renderItem={({ pageId, label, pageIndex, progressState, hasErrors, goToPage }) => (
+    <button key={pageId} onClick={goToPage} disabled={progressState === 'disabled'}>
+      {pageIndex + 1}. {label}{hasErrors && ' ⚠'}
+    </button>
+  )}
+/>
 ```
+
+The render prop receives a `FormPageListItemProps` object for each registered page in registration order. Navigation position and validation errors are exposed as separate fields so every combination can be styled independently — for example, a current page with errors, or a completed page that still has errors.
+
+```ts
+type PageProgressState = 'current' | 'complete' | 'enabled' | 'disabled'
+
+interface FormPageListItemProps {
+  pageId: string              // matches the pageId prop of the corresponding <FormPage>
+  label: string               // matches the label prop of the corresponding <FormPage>
+  pageIndex: number           // zero-based registration order
+  progressState: PageProgressState
+  hasErrors: boolean          // true if any field registered on this page has an active error
+  goToPage: () => void        // navigates to this page; pass directly as onClick or call conditionally
+}
+```
+
+`PageProgressState` values:
+
+| Value | Condition |
+|-------|-----------|
+| `'current'` | This page is the currently active page |
+| `'complete'` | Page has been visited and the user has moved past it |
+| `'enabled'` | Page is reachable (the next unvisited step) but not yet current |
+| `'disabled'` | Page cannot be navigated to yet |
+
+`hasErrors` is independent of `progressState` and can be `true` on any visited page, including the current one. Read `useFormProgressContext()` inside your item component to access `goToPage` and other navigation helpers.
+
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `renderItem` | `(props: FormPageListItemProps) => ReactNode` | — | Called once per registered page. Must return the item element. |
+| `allowForwardNavigation` | `boolean` | `false` | When `true`, all pages ahead of the current position receive `progressState: 'enabled'` instead of `'disabled'`, allowing users to jump to any page freely. |
+| `className` | `string` | — | Appended to `sform-page-list` on the wrapper `<div>`. |
 
 #### PageNavButton
 
@@ -700,7 +743,7 @@ import {
   ProgressBar, ProgressState,
   ErrorList, useFormState,
 } from '@webling/sform'
-import type { FormErrorsConfig, OptionItem } from '@webling/sform'
+import type { FormErrorsConfig, OptionItem, FormPageListItemProps } from '@webling/sform'
 
 const CONTACT_OPTIONS: OptionItem[] = [
   { label: 'Email', value: 'email' },
@@ -713,36 +756,49 @@ const errorsConfig = {
   email:     [{ label: 'Email is required',       validate: (v) => (v ? null : 'Required') }],
 } satisfies FormErrorsConfig
 
+function TabItem({ label, pageIndex, progressState, hasErrors, goToPage }: FormPageListItemProps) {
+  return (
+    <button
+      onClick={goToPage}
+      disabled={progressState === 'disabled'}
+      aria-current={progressState === 'current' ? 'step' : undefined}
+      data-state={progressState}
+      data-errors={hasErrors || undefined}
+    >
+      {pageIndex + 1}. {label}
+    </button>
+  )
+}
+
 export function ApplicationForm() {
   const formState = useFormState()
 
   return (
     <Form formState={formState} errorsConfig={errorsConfig} onSubmit={handleSubmit}>
       <ProgressBar />
-      <ProgressState />
+      <FormPageList renderItem={(props) => <TabItem key={props.pageId} {...props} />} />
       <Honeypot />
 
-      <FormPageList>
-        <FormPage pageId="applicant" label="Applicant">
-          <ErrorList heading="Fix these errors before continuing:" />
-          <TextInput id="firstname" label="First name" required />
-          <TextInput id="lastname"  label="Last name"  required />
-          <DateInput id="dob"       label="Date of birth" />
-          <PageNavButton direction="next" />
-        </FormPage>
+      <FormPage pageId="applicant" label="Applicant">
+        <ErrorList heading="Fix these errors before continuing:" />
+        <TextInput id="firstname" label="First name" value={formState.values.firstname as string} required />
+        <TextInput id="lastname"  label="Last name"  value={formState.values.lastname  as string} required />
+        <DateInput id="dob"       label="Date of birth" value={formState.values.dob    as string} />
+        <PageNavButton direction="next" />
+      </FormPage>
 
-        <FormPage pageId="contact" label="Contact">
-          <TextInput   id="email"   label="Email"  type="email" required />
-          <TextInput   id="phone"   label="Phone"  type="tel" />
-          <SelectInput
-            id="contact-preference"
-            label="Preferred contact"
-            options={CONTACT_OPTIONS}
-          />
-          <PageNavButton direction="previous" />
-          <Button type="submit">Submit application</Button>
-        </FormPage>
-      </FormPageList>
+      <FormPage pageId="contact" label="Contact">
+        <TextInput   id="email"   label="Email"  type="email" value={formState.values.email as string} required />
+        <TextInput   id="phone"   label="Phone"  type="tel"   value={formState.values.phone as string} />
+        <SelectInput
+          id="contact-preference"
+          label="Preferred contact"
+          options={CONTACT_OPTIONS}
+          value={formState.values['contact-preference'] as string}
+        />
+        <PageNavButton direction="previous" />
+        <Button type="submit">Submit application</Button>
+      </FormPage>
     </Form>
   )
 }

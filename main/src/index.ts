@@ -32,6 +32,7 @@ export { ProgressState } from './ui/progress/ProgressState'
 // Layout
 export { FormPage } from './ui/layout/FormPage'
 export { FormPageList } from './ui/layout/FormPageList'
+export type { FormPageListItemProps, PageProgressState } from './ui/layout/FormPageList'
 export { PageNavButton } from './ui/layout/PageNavButton'
 export { FormSection } from './ui/layout/FormSection'
 export { FormColumns } from './ui/layout/FormColumns'

@@ -18,6 +18,7 @@ export interface FormProgressContextValue {
   // Field-to-page registry — populated by usePageFieldRegistration on component mount.
   registerFieldOnPage: (fieldId: string, pageId: string) => void
   getPageIndexForField: (fieldId: string) => number | undefined
+  getFieldIdsByPageIndex: (pageIndex: number) => string[]
 }
 
 const FormProgressContext = createContext<FormProgressContextValue | null>(null)
@@ -91,6 +92,17 @@ export function FormProgressProvider({ children }: FormProgressProviderProps) {
     goToPage(currentPageIndexRef.current - 1)
   }, [goToPage])
 
+  const getFieldIdsByPageIndex = useCallback(
+    (pageIndex: number): string[] => {
+      const pageId = pagesRef.current[pageIndex]?.id
+      if (!pageId) return []
+      return Array.from(fieldPageMapRef.current.entries())
+        .filter(([, pId]) => pId === pageId)
+        .map(([fId]) => fId)
+    },
+    []
+  )
+
   const value = useMemo<FormProgressContextValue>(
     () => ({
       pages,
@@ -107,9 +119,10 @@ export function FormProgressProvider({ children }: FormProgressProviderProps) {
       registerPage,
       unregisterPage,
       registerFieldOnPage,
+      getFieldIdsByPageIndex,
       getPageIndexForField,
     }),
-    [pages, currentPageIndex, furthestPageIndex, totalPageCount, goToPage, nextPage, prevPage, registerPage, unregisterPage, registerFieldOnPage, getPageIndexForField]
+    [pages, currentPageIndex, furthestPageIndex, totalPageCount, goToPage, nextPage, prevPage, registerPage, unregisterPage, registerFieldOnPage, getFieldIdsByPageIndex, getPageIndexForField]
   )
 
   return <FormProgressContext.Provider value={value}>{children}</FormProgressContext.Provider>

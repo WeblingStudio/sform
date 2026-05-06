@@ -391,13 +391,18 @@ Rules always receive **real** option values (never UUID tokens) because form sta
 
 #### ErrorList
 
-Aggregated error list. When inside a `<Form>`, self-populates after the first submit attempt. Uses `role="alert"` so screen readers announce it on insertion.
+Aggregated error list. Uses `role="alert"` so screen readers announce it on insertion.
+
+When placed inside a `<Form>`, self-populates automatically in two modes:
+
+- **After a next-click** (`<PageNavButton direction="next">`): shows errors for fields on the current page only. Resets when the user navigates to a new page.
+- **After a submit attempt**: shows all errors across all pages.
 
 ```tsx
 <ErrorList heading="Please fix the following:" />
 ```
 
-Pass `errors` explicitly for standalone use or to attach `onNavigate` callbacks (multi-page forms):
+Pass `errors` explicitly only when `onNavigate` callbacks are needed (e.g. an external router):
 
 ```tsx
 <ErrorList
@@ -496,6 +501,8 @@ interface FormPageListItemProps {
 
 Pre-styled next/previous button wired to `FormProgressContext`. On a next-click, validation runs for every field on the current page before navigating — making inline errors visible regardless of `inlineMode`. Navigation is blocked by default when errors are present; set `allowNavigationWithErrors` to permit it.
 
+Place `<ErrorList>` anywhere in the page layout — it self-populates with current-page errors after the first next-click. For full placement control, use `onValidate` to receive errors in state instead.
+
 ```tsx
 <PageNavButton direction="next" />
 <PageNavButton direction="previous" />
@@ -503,11 +510,26 @@ Pre-styled next/previous button wired to `FormProgressContext`. On a next-click,
 <PageNavButton direction="next" allowNavigationWithErrors />
 ```
 
+```tsx
+// Self-populating page error list — place anywhere in the layout
+<ErrorList heading="Fix these errors before continuing:" />
+<PageNavButton direction="next" />
+```
+
+```tsx
+// Manual placement via onValidate — stores errors in state, render ErrorList anywhere
+const [pageErrors, setPageErrors] = useState<FieldErrorEntry[]>([])
+
+<ErrorList errors={pageErrors} heading="Fix these errors before continuing:" />
+<PageNavButton direction="next" onValidate={setPageErrors} />
+```
+
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `direction` | `'next' \| 'previous'` | — | Required. Drives `FormProgressContext` navigation and default label/variant. |
 | `variant` | `'primary' \| 'secondary' \| 'ghost'` | `'primary'` for next, `'secondary'` for previous | Visual style. |
 | `allowNavigationWithErrors` | `boolean` | `false` | When `false` (default), a next-click that finds errors surfaces them but blocks navigation. When `true`, validation still runs and errors are shown, but navigation proceeds regardless. Has no effect on previous-direction buttons. |
+| `onValidate` | `(pageErrors: FieldErrorEntry[]) => void` | — | Called on every next-click with the errors for the current page. `pageErrors` is empty when all fields pass. Use this to store errors in state and render `<ErrorList>` at any position in your layout. |
 
 #### FormSection
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect } from 'react'
 import { useFormErrorsContext } from '../context/FormErrorsContext'
+import { useFormProgressContext } from '../context/FormProgressContext'
 import { requiredField } from '../utils/validation'
 
 export interface UseFormFieldResult {
@@ -15,6 +16,7 @@ interface UseFormFieldOptions {
 
 export function useFormField(fieldId: string, propError?: string | null, options?: UseFormFieldOptions): UseFormFieldResult {
   const ctx = useFormErrorsContext()
+  const progressCtx = useFormProgressContext()
 
   useEffect(() => {
     if (!options?.required || !options?.label || ctx === null) return
@@ -29,13 +31,13 @@ export function useFormField(fieldId: string, propError?: string | null, options
     (value: unknown) => {
       if (ctx === null) return
       // Always validate in blur mode.
-      // In submit/page mode, validate only after the first submit attempt — errors are
-      // already visible, so they should clear eagerly as the user corrects each field
-      // (including via browser autofill, which may not trigger a blur event).
-      if (ctx.inlineMode !== 'blur' && !ctx.hasSubmitted) return
+      // In submit/page mode, validate eagerly once errors are already visible — either
+      // after the first submit attempt or after a failed page navigation attempt.
+      const errorsVisible = ctx.hasSubmitted || !!progressCtx?.hasAttemptedPageNavigation
+      if (ctx.inlineMode !== 'blur' && !errorsVisible) return
       ctx.validate(fieldId, value, ctx.formValues)
     },
-    [ctx, fieldId]
+    [ctx, fieldId, progressCtx]
   )
 
   const setFormValue = useCallback(

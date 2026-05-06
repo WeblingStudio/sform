@@ -19,6 +19,10 @@ export interface FormProgressContextValue {
   registerFieldOnPage: (fieldId: string, pageId: string) => void
   getPageIndexForField: (fieldId: string) => number | undefined
   getFieldIdsByPageIndex: (pageIndex: number) => string[]
+  // Set to true when PageNavButton fires a next-click; reset to false on every successful
+  // page change. Read by ErrorList (pageOnly prop) to decide when to surface page errors.
+  hasAttemptedPageNavigation: boolean
+  recordPageNavAttempt: () => void
 }
 
 const FormProgressContext = createContext<FormProgressContextValue | null>(null)
@@ -31,6 +35,7 @@ export function FormProgressProvider({ children }: FormProgressProviderProps) {
   const [pages, setPages] = useState<PageConfig[]>([])
   const [currentPageIndex, setCurrentPageIndex] = useState(0)
   const [furthestPageIndex, setFurthestPageIndex] = useState(0)
+  const [hasAttemptedPageNavigation, setHasAttemptedPageNavigation] = useState(false)
 
   const currentPageIndexRef = useRef(0)
   const furthestPageIndexRef = useRef(0)
@@ -73,6 +78,7 @@ export function FormProgressProvider({ children }: FormProgressProviderProps) {
       if (index < 0 || index >= totalPageCount) return
       if (index > furthestPageIndexRef.current + 1) return
 
+      if (index !== currentPageIndexRef.current) setHasAttemptedPageNavigation(false)
       currentPageIndexRef.current = index
       setCurrentPageIndex(index)
 
@@ -91,6 +97,8 @@ export function FormProgressProvider({ children }: FormProgressProviderProps) {
   const prevPage = useCallback(() => {
     goToPage(currentPageIndexRef.current - 1)
   }, [goToPage])
+
+  const recordPageNavAttempt = useCallback(() => setHasAttemptedPageNavigation(true), [])
 
   const getFieldIdsByPageIndex = useCallback(
     (pageIndex: number): string[] => {
@@ -121,8 +129,10 @@ export function FormProgressProvider({ children }: FormProgressProviderProps) {
       registerFieldOnPage,
       getFieldIdsByPageIndex,
       getPageIndexForField,
+      hasAttemptedPageNavigation,
+      recordPageNavAttempt,
     }),
-    [pages, currentPageIndex, furthestPageIndex, totalPageCount, goToPage, nextPage, prevPage, registerPage, unregisterPage, registerFieldOnPage, getFieldIdsByPageIndex, getPageIndexForField]
+    [pages, currentPageIndex, furthestPageIndex, totalPageCount, goToPage, nextPage, prevPage, registerPage, unregisterPage, registerFieldOnPage, getFieldIdsByPageIndex, getPageIndexForField, hasAttemptedPageNavigation, recordPageNavAttempt]
   )
 
   return <FormProgressContext.Provider value={value}>{children}</FormProgressContext.Provider>

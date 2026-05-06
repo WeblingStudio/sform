@@ -19,7 +19,7 @@ interface SelectInputProps extends React.SelectHTMLAttributes<HTMLSelectElement>
   error?: string | null
 }
 
-export function SelectInput({ id, label, options, className, required, placeholder, error, ...rest }: SelectInputProps) {
+export function SelectInput({ id, label, options, className, required, placeholder, error, value, ...rest }: SelectInputProps) {
   const { onChange: externalOnChange, onFocus: externalOnFocus, onBlur: externalOnBlur, ...selectRest } = rest
 
   const interaction = useInteractionCheck<HTMLSelectElement>()
@@ -75,7 +75,7 @@ export function SelectInput({ id, label, options, className, required, placehold
         required={required}
         aria-required={required}
         aria-describedby={`${id}-error`}
-        defaultValue={placeholder ? '' : undefined}
+        value={value}
         onFocus={handleFocus}
         onChange={handleChange}
         onBlur={handleBlur}

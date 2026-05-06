@@ -2,6 +2,11 @@ import { useCallback } from 'react'
 import { useFormProgressContext } from '../context/FormProgressContext'
 import { useFormErrorsContext } from '../context/FormErrorsContext'
 
+interface PageValidationResult {
+  isClean: boolean
+  pageErrors: Array<{ fieldId: string; label: string }>
+}
+
 // Internal — used by PageNavButton to validate the current page's fields before navigation.
 export function usePageValidation() {
   const progressCtx = useFormProgressContext()
@@ -9,19 +14,21 @@ export function usePageValidation() {
 
   // Runs validation for every field registered on the current page.
   // Updates error state in FormErrorsContext (making inline errors visible).
-  // Returns true if all fields pass.
-  const validateCurrentPage = useCallback((): boolean => {
-    if (!progressCtx || !errorsCtx) return true
+  // Returns errors synchronously from validate() return values — do not read
+  // errorsCtx.getErrorEntries() here since context state has not re-rendered yet.
+  const validateCurrentPage = useCallback((): PageValidationResult => {
+    if (!progressCtx || !errorsCtx) return { isClean: true, pageErrors: [] }
 
     const fieldIds = progressCtx.getFieldIdsByPageIndex(progressCtx.currentPageIndex)
     const { formValues } = errorsCtx
+    const pageErrors: Array<{ fieldId: string; label: string }> = []
 
-    let isClean = true
     for (const fieldId of fieldIds) {
       const error = errorsCtx.validate(fieldId, formValues[fieldId] ?? '', formValues)
-      if (error !== null) isClean = false
+      if (error !== null) pageErrors.push({ fieldId, label: error.label })
     }
-    return isClean
+
+    return { isClean: pageErrors.length === 0, pageErrors }
   }, [progressCtx, errorsCtx])
 
   return { validateCurrentPage }

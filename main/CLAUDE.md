@@ -72,7 +72,7 @@ Three contexts drive all cross-component state:
   `hasSuspiciousActivity` and `hasUntrustedEvents` are tracked separately because `isTrusted: false` events are produced by legitimate browser features (autofill, password managers) and are not a reliable bot signal. Only machine-speed keystrokes (`isSuspiciousEver`) are used as a hard gate.
 
   `FieldAuditEntry` carries `hasCompletedInteraction`, `allTrusted`, `everUntrusted` (sticky), `isSuspiciousEver` (sticky), `changeCount`, `minKeystrokeInterval`, and `lastReportedAt`. The log is bounded at 50 entries — entries without `isSuspiciousEver` are trimmed first; speed-suspicious entries are never dropped.
-- **`FormProgressContext`** ✅ implemented — tracks current page, latest page reached, and percentage complete for multi-page forms. Also maintains a field→page registry (`registerFieldOnPage` / `getPageIndexForField`) populated by `usePageFieldRegistration` on component mount, used by `ErrorRefLink` to auto-navigate.
+- **`FormProgressContext`** ✅ implemented — tracks current page, latest page reached, and percentage complete for multi-page forms. Also maintains a field→page registry (`registerFieldOnPage` / `getPageIndexForField` / `getFieldIdsByPageIndex`) populated by `usePageFieldRegistration` on component mount, used by `ErrorRefLink` to auto-navigate. Exposes `hasAttemptedPageNavigation` (set by `recordPageNavAttempt()` on next-click in `PageNavButton`; reset to `false` on every successful page change in `goToPage`) — read by `ErrorList` to decide when to surface page-filtered errors.
 - **`FormPageContext`** ✅ implemented — provided by `<FormPage>`, exposes `pageId: string | null` to descendants. Read by `usePageFieldRegistration` to determine which page a field belongs to. Internal — not exported from `index.ts`.
 
 `<Form>` is the context provider root. All other components must be rendered inside it.
@@ -179,15 +179,15 @@ Counts clicks and optionally locks after the first. Subsequent clicks are always
 ```
 
 #### `usePageValidation()` — `PageNavButton` only (internal)
-Validates all fields registered on the current page. Called on every next-click so inline errors surface regardless of `inlineMode`. Returns true when all fields pass, false when any fail.
+Validates all fields registered on the current page. Called on every next-click so inline errors surface regardless of `inlineMode`. Returns errors synchronously from `validate()` return values — do not read `errorsCtx.getErrorEntries()` for the result since context state has not re-rendered at that point.
 ```ts
 {
-  validateCurrentPage: () => boolean
+  validateCurrentPage: () => { isClean: boolean; pageErrors: Array<{ fieldId: string; label: string }> }
   // Iterates getFieldIdsByPageIndex(currentPageIndex), calls errorsCtx.validate(fieldId, value, formValues)
-  // for each, and returns false if any field produces an error. Returns true when called outside
-  // a <Form> (no context available — does not block navigation).
+  // for each. Returns { isClean: true, pageErrors: [] } when called outside a <Form>.
 }
 ```
+`PageNavButton` calls `ctx.recordPageNavAttempt()` before `validateCurrentPage()` so that `ErrorList pageOnly` and the validation state update together in the same React batch.
 
 #### `useSecureSubmit({ errorsConfig, csrfToken? })` — `FormCore` only (internal)
 Reads `UserActionsContext` and gates submission. Called inside `FormCore` (inside `UserActionsProvider`) — never call it in a component that renders its own `UserActionsProvider`.
@@ -259,7 +259,7 @@ interface FormSubmitSecurity {
     After the first submit attempt, `triggerValidation` runs on both blur and `onChange` so errors clear eagerly as the user corrects each field — including fields filled by browser autofill (which may not trigger blur).
   - `'page'` — same as submit for now; FUTURE: `FormProgressContext` will call `validateAll` for current-page fields on navigation
 - Inline errors: sourced from `FormErrorsConfig` via `useFormValidation.validate(fieldId, value, formValues)`. `formValues` is passed from `FormErrorsContext` so cross-field rules have the full current state at blur time.
-- Error list: self-populates from `FormErrorsContext` after the first submit attempt when placed inside a `<Form>`. Pass `errors` explicitly only when using an external router for page navigation (to supply `onNavigate` callbacks).
+- Error list: self-populates from context in two automatic modes — after a next-click (`hasAttemptedPageNavigation`, current page errors only) and after a submit attempt (`hasSubmitted`, all errors). Pass `errors` explicitly only when `onNavigate` callbacks are needed (e.g. an external router).
 - `<ErrorList>` uses `role="alert"` (announces on DOM insertion); `<InlineError>` uses `aria-live="polite"` (always in DOM, announces on content change).
 - `<ErrorRefLink>` navigates to the correct page automatically via `FormProgressContext.getPageIndexForField` when the field was registered by `usePageFieldRegistration`. Pass `onNavigate` to override with external router navigation (e.g. React Router). After navigation, scroll+focus is deferred via `requestAnimationFrame`.
 - Submission is suppressed if `FormErrorsContext` contains any errors or if any security check fails.

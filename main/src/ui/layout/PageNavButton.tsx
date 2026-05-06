@@ -1,8 +1,7 @@
-import { useState, type ButtonHTMLAttributes, type MouseEvent, type ReactNode } from 'react'
+import { type ButtonHTMLAttributes, type MouseEvent, type ReactNode } from 'react'
 import { useFormProgressContext } from '../../context/FormProgressContext'
-import { useFormErrorsContext } from '../../context/FormErrorsContext'
 import { usePageValidation } from '../../hooks/usePageValidation'
-import { ErrorList } from '../errors/ErrorList'
+import { type FieldErrorEntry } from '../errors/ErrorList'
 import { joinClasses } from '../../utils/class'
 
 type NavDirection = 'next' | 'previous'
@@ -11,6 +10,7 @@ interface PageNavButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement
   direction: NavDirection
   variant?: 'primary' | 'secondary' | 'ghost'
   allowNavigationWithErrors?: boolean
+  onValidate?: (pageErrors: FieldErrorEntry[]) => void
   children?: ReactNode
 }
 
@@ -23,6 +23,7 @@ export function PageNavButton({
   direction,
   variant,
   allowNavigationWithErrors = false,
+  onValidate,
   children,
   className,
   disabled,
@@ -30,9 +31,7 @@ export function PageNavButton({
   ...rest
 }: PageNavButtonProps) {
   const ctx = useFormProgressContext()
-  const errorsCtx = useFormErrorsContext()
   const { validateCurrentPage } = usePageValidation()
-  const [hasAttemptedNext, setHasAttemptedNext] = useState(false)
 
   if (!ctx || ctx.totalPageCount <= 1) return null
 
@@ -43,8 +42,15 @@ export function PageNavButton({
   const handleClick = (e: MouseEvent<HTMLButtonElement>) => {
     externalOnClick?.(e)
     if (e.defaultPrevented) return
-    if (isNext) ctx.nextPage()
-    else ctx.prevPage()
+    if (isNext) {
+      ctx.recordPageNavAttempt()
+      const { isClean, pageErrors } = validateCurrentPage()
+      onValidate?.(pageErrors)
+      if (!isClean && !allowNavigationWithErrors) return
+      ctx.nextPage()
+    } else {
+      ctx.prevPage()
+    }
   }
 
   return (

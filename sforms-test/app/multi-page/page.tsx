@@ -33,7 +33,21 @@ const errorsConfig = {
 } satisfies FormErrorsConfig
 
 export default function MultiPagePage() {
-  const formState = useFormState()
+  const formState = useFormState({
+    firstname: '',
+    lastname: '',
+    dob: '',
+    email: '',
+    phone: '',
+    'contact-preference': '',
+    company: '',
+    role: '',
+  })
+
+  const setValue = (fieldId: string, value: unknown) => {
+    formState.setValue(fieldId, value)
+    console.log(`[CLIENT] [multi-page] ${fieldId}:`, value)
+  }
 
   return (
     <main className="min-h-screen bg-gray-50 px-6 py-12">
@@ -76,24 +90,27 @@ export default function MultiPagePage() {
             <ProgressState />
             <Honeypot />
 
+            <ErrorList heading="Fix these errors before continuing:" />
             <FormPage pageId="personal" label="Personal">
-              <ErrorList heading="Fix these errors before continuing:" />
               <TextInput
                 id="firstname"
                 label="First name"
+                value={formState.values.firstname}
                 required
-                onChange={(e) => console.log('[CLIENT] [multi-page] firstname:', e.currentTarget.value)}
+                onChange={(e) => setValue('firstname', e.currentTarget.value)}
               />
               <TextInput
                 id="lastname"
                 label="Last name"
+                value={formState.values.lastname}
                 required
-                onChange={(e) => console.log('[CLIENT] [multi-page] lastname:', e.currentTarget.value)}
+                onChange={(e) => setValue('lastname', e.currentTarget.value)}
               />
               <DateInput
                 id="dob"
                 label="Date of birth"
-                onChange={(e) => console.log('[CLIENT] [multi-page] dob:', e.currentTarget.value)}
+                value={formState.values.dob}
+                onChange={(e) => setValue('dob', e.currentTarget.value)}
               />
               <div className="flex justify-end pt-1">
                 <PageNavButton direction="next" />
@@ -101,26 +118,28 @@ export default function MultiPagePage() {
             </FormPage>
 
             <FormPage pageId="contact" label="Contact">
-              <ErrorList heading="Fix these errors before continuing:" />
               <TextInput
                 id="email"
                 label="Email"
                 type="email"
+                value={formState.values.email}
                 required
-                onChange={(e) => console.log('[CLIENT] [multi-page] email:', e.currentTarget.value)}
+                onChange={(e) => setValue('email', e.currentTarget.value)}
               />
               <TextInput
                 id="phone"
                 label="Phone"
+                value={formState.values.phone}
                 type="tel"
-                onChange={(e) => console.log('[CLIENT] [multi-page] phone:', e.currentTarget.value)}
+                onChange={(e) => setValue('phone', e.currentTarget.value)}
               />
               <SelectInput
                 id="contact-preference"
                 label="Preferred contact method"
+                value={formState.values['contact-preference']}
                 options={CONTACT_OPTIONS}
                 placeholder="Select…"
-                onChange={(e) => console.log('[CLIENT] [multi-page] contact-preference (DOM):', e.currentTarget.value)}
+                onChange={(e) => setValue('contact-preference', e.currentTarget.value)}
               />
               <div className="flex justify-between pt-1">
                 <PageNavButton direction="previous" allowNavigationWithErrors/>
@@ -133,14 +152,16 @@ export default function MultiPagePage() {
                 id="company"
                 label="Company"
                 required
-                onChange={(e) => console.log('[CLIENT] [multi-page] company:', e.currentTarget.value)}
+                value={formState.values.company}
+                onChange={(e) => setValue('company', e.currentTarget.value)}
               />
               <SelectInput
                 id="role"
                 label="Role"
+                value={formState.values.role}
                 options={ROLE_OPTIONS}
                 placeholder="Select a role…"
-                onChange={(e) => console.log('[CLIENT] [multi-page] role (DOM):', e.currentTarget.value)}
+                onChange={(e) => setValue('role', e.currentTarget.value)}
               />
               <div className="flex justify-between pt-1">
                 <PageNavButton direction="previous" allowNavigationWithErrors />

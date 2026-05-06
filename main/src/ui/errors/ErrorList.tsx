@@ -1,4 +1,5 @@
 import { useFormErrorsContext } from '../../context/FormErrorsContext'
+import { useFormProgressContext } from '../../context/FormProgressContext'
 import { ErrorRefLink } from './ErrorRefLink'
 import { joinClasses } from '../../utils/class'
 
@@ -13,24 +14,39 @@ export interface FieldErrorEntry {
 
 interface ErrorListProps {
   // Explicit error list — use when onNavigate callbacks are needed (e.g. multi-page forms).
-  // When omitted, errors are read from FormErrorsContext after the first submit attempt.
+  // When omitted, errors self-populate from context:
+  //   hasSubmitted → all errors; hasAttemptedPageNavigation → current page errors only.
   errors?: FieldErrorEntry[]
   className?: string
   heading?: string
 }
 
-// Shown on submit attempt only, not during active input. When placed inside a <Form>,
-// errors self-populate from context after the first submit. Pass errors explicitly only
-// when using an external router for page navigation (to supply onNavigate callbacks).
-// role="alert" announces the list immediately when it is inserted into the DOM,
-// which is correct for a submit-attempt error summary.
+// Self-populates from context in two modes:
+//   - After a submit attempt (hasSubmitted): shows all errors across all pages.
+//   - After a next-click attempt (hasAttemptedPageNavigation): shows only errors for
+//     fields registered on the current page. Resets when the user navigates to a new page.
+// Pass errors explicitly only when onNavigate callbacks are needed.
+// role="alert" announces the list immediately when it is inserted into the DOM.
 export function ErrorList({
   errors,
   className,
   heading = 'Please correct the following errors:',
 }: ErrorListProps) {
   const ctx = useFormErrorsContext()
-  const resolvedErrors: FieldErrorEntry[] = errors ?? (ctx?.hasSubmitted ? ctx.getErrorEntries() : [])
+  const progressCtx = useFormProgressContext()
+
+  let resolvedErrors: FieldErrorEntry[]
+  if (errors !== undefined) {
+    resolvedErrors = errors
+  } else if (ctx?.hasSubmitted) {
+    resolvedErrors = ctx.getErrorEntries()
+  } else if (progressCtx?.hasAttemptedPageNavigation) {
+    resolvedErrors = (ctx?.getErrorEntries() ?? []).filter(
+      ({ fieldId }) => progressCtx.getPageIndexForField(fieldId) === progressCtx.currentPageIndex
+    )
+  } else {
+    resolvedErrors = []
+  }
 
   if (resolvedErrors.length === 0) return null
 

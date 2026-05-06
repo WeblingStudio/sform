@@ -77,6 +77,10 @@ export function TextInput({ id, label, className, required, error, type = 'text'
         onChange={handleChange}
         onBlur={handleBlur}
         onAnimationStart={handleAnimationStart}
+        style={{
+          ...inputRest.style,
+          ...(fieldError ? { borderColor: 'var(--sform-color-error)' } : {}),
+        }}
         {...inputRest}
       />
       <InlineError fieldId={id} error={fieldError} />

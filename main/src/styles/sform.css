@@ -1,3 +1,7 @@
+:root {
+  --sform-color-error: #d32f2f;
+}
+
 /* Locked button state (spam gate engaged)
  * Uses aria-disabled rather than the disabled attribute so click events still
  * fire and repeat clicks can be counted for telemetry. Visual appearance
@@ -45,4 +49,24 @@
 .sform-select:autofill {
   animation-name: sform-autofill-start;
   animation-duration: 1ms;
+}
+
+@keyframes sform-highlight-error-pulse {
+  0% {
+    border-color: var(--sform-color-error);
+    box-shadow: 0 0 3px -1px var(--sform-color-error);
+    background-color: rgba(211, 47, 47, 0.1);
+  }
+  100% {
+    border-color: transparent;
+    box-shadow: none;
+    background-color: transparent;
+  }
+}
+
+.sform-highlight-error {
+  border-color: var(--sform-color-error);
+  box-shadow: 0 0 3px -1px var(--sform-color-error);
+  background-color: rgba(211, 47, 47, 0.1);
+  animation: sform-highlight-error-pulse .3s ease-out 0.2s 3;
 }

@@ -168,6 +168,10 @@ export function CurrencyInput({
           onChange={handleChange}
           onBlur={handleBlur}
           onAnimationStart={handleAnimationStart}
+          style={{
+            ...inputRest.style,
+            ...(fieldError ? { borderColor: 'var(--sform-color-error)' } : {}),
+          }}
           {...inputRest}
         />
       </div>

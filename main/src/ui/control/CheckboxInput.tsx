@@ -61,6 +61,7 @@ function CheckboxSingle({
     // Store as 'true'/'': consistent with validation rules and FormValues (Record<string, unknown>).
     setFormValue(e.currentTarget.checked ? 'true' : '')
     externalOnChange?.(e)
+    triggerValidation(e.currentTarget.checked ? 'true' : '')
   }
 
   const handleBlur: React.FocusEventHandler<HTMLInputElement> = (e) => {
@@ -72,7 +73,14 @@ function CheckboxSingle({
   }
 
   return (
-    <div className={joinClasses('sform-field sform-field--checkbox', className)}>
+    <div
+      className={joinClasses('sform-field sform-field--checkbox', className)}
+      aria-describedby={`${id}-error`}
+      aria-required={required}
+      style={{
+        ...(fieldError ? { borderColor: 'var(--sform-color-error)' } : {}),
+      }}
+    >
       <input
         type="checkbox"
         id={id}
@@ -135,6 +143,7 @@ function CheckboxGroup({
     realSelectedRef.current = newRealValues
     setFormValue(newRealValues)
     externalOnChange?.(newRealValues)
+    triggerValidation(newRealValues)
   }
 
   const handleBlur: React.FocusEventHandler<HTMLFieldSetElement> = (e) => {
@@ -156,6 +165,10 @@ function CheckboxGroup({
       aria-required={required}
       onFocus={handleFocus}
       onBlur={handleBlur}
+      style={{
+        ...fieldsetRest.style,
+        ...(fieldError ? { borderColor: 'var(--sform-color-error)' } : {}),
+      }}
       {...fieldsetRest}
     >
       <legend>

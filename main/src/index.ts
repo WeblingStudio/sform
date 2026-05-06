@@ -40,7 +40,7 @@ export { NestedForm } from './ui/layout/NestedForm'
 export type { NestedItemBase } from './ui/layout/NestedForm'
 
 // Validation utilities
-export { oneOf, subsetOf, requireAtLeastOne } from './utils/validation'
+export { oneOf, subsetOf, requireAtLeastOne, requiredField } from './utils/validation'
 
 // Date utilities
 export { toISODateString, parseDateValue, isInDateRange } from './utils/date'

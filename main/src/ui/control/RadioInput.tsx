@@ -59,6 +59,7 @@ export function RadioInput({ id, legend, options, className, required, value, on
       setFormValue(realValue)
       onChange?.(e)
     }
+    triggerValidation(realValue)
   }
 
   // `value` may be a real option value (typical) or a token (if consumer stored
@@ -76,6 +77,10 @@ export function RadioInput({ id, legend, options, className, required, value, on
       aria-required={required}
       onFocus={handleFocus}
       onBlur={handleBlur}
+      style={{
+        ...fieldsetRest.style,
+        ...(fieldError ? { borderColor: 'var(--sform-color-error)' } : {}),
+      }}
       {...fieldsetRest}
     >
       <legend>

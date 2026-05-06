@@ -37,6 +37,10 @@ export function ErrorRefLink({ fieldId, label, className, onNavigate }: ErrorRef
       if (!field) return
       field.scrollIntoView({ behavior: 'smooth', block: 'center' })
       field.focus({ preventScroll: true })
+      field.classList.add('sform-highlight-error')
+      setTimeout(() => {
+        field.classList.remove('sform-highlight-error')
+      }, 3500)
     })
   }
 

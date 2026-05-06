@@ -45,7 +45,7 @@ export function SelectInput({ id, label, options, className, required, placehold
       setFormValue(realValue)
       externalOnChange?.(e)
     }
-    triggerValidation(e.currentTarget.value)
+    triggerValidation(realValue)
   }
 
   const handleAnimationStart: React.AnimationEventHandler<HTMLSelectElement> = (e) => {
@@ -80,6 +80,10 @@ export function SelectInput({ id, label, options, className, required, placehold
         onChange={handleChange}
         onBlur={handleBlur}
         onAnimationStart={handleAnimationStart}
+        style={{
+          ...selectRest.style,
+          ...(fieldError ? { borderColor: 'var(--sform-color-error)' } : {}),
+        }}
         {...selectRest}
       >
         {interaction.hasReceivedFocus && (

@@ -66,6 +66,10 @@ export function PasswordInput({ id, label, className, required, error, ...rest }
           onFocus={handleFocus}
           onChange={handleChange}
           onBlur={handleBlur}
+          style={{
+            ...inputRest.style,
+            ...(fieldError ? { borderColor: 'var(--sform-color-error)' } : {}),
+          }}
           {...inputRest}
         />
         <button

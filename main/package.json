@@ -12,14 +12,17 @@
       "import": "./dist/index.mjs",
       "require": "./dist/index.cjs"
     },
-    "./styles": "./dist/sform.css"
+    "./styles": {
+      "types": "./dist/sform.css.d.ts",
+      "default": "./dist/sform.css"
+    }
   },
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit",
-    "build": "rollup -c && cp src/styles/sform.css dist/sform.css",
+    "build": "rollup -c && cp src/styles/sform.css dist/sform.css && cp src/styles/sform.css.d.ts dist/sform.css.d.ts",
     "prepublishOnly": "pnpm build"
   },
   "files": [

@@ -6,6 +6,7 @@ import {
   useFormState, oneOf, subsetOf, requireAtLeastOne,
 } from '@webling/sform'
 import type { FormErrorsConfig, OptionItem } from '@webling/sform'
+import '@webling/sform/styles'
 
 const COUNTRY_OPTIONS: OptionItem[] = [
   { label: 'United States', value: 'us' },

@@ -1,5 +1,5 @@
 import React from 'react'
-import { useFormField } from '../../hooks/useFormField'
+import { useFormField, type UseFormFieldResult } from '../../hooks/useFormField'
 import { usePageFieldRegistration } from '../../hooks/usePageFieldRegistration'
 import { InlineError } from '../errors/InlineError'
 import { joinClasses } from '../../utils/class'
@@ -26,6 +26,12 @@ export function AddressInput({ id, legend = 'Address', className, required, erro
   const postalField  = useFormField(`${id}-postal`,  errors.postal)
   const countryField = useFormField(`${id}-country`, errors.country)
 
+  const handleChange = (field: UseFormFieldResult, e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.currentTarget.value
+    field.setFormValue(value)
+    field.triggerValidation(value)
+  }
+
   // `required` is not a valid <fieldset> attribute — applied to each required sub-input individually
   return (
     <fieldset
@@ -49,8 +55,11 @@ export function AddressInput({ id, legend = 'Address', className, required, erro
           required={required}
           aria-required={required}
           aria-describedby={`${id}-street-error`}
-          onChange={(e) => streetField.setFormValue(e.currentTarget.value)}
+          onChange={(e) => handleChange(streetField, e)}
           onBlur={(e) => streetField.triggerValidation(e.currentTarget.value)}
+          style={{
+            ...(streetField.fieldError ? { borderColor: 'var(--sform-color-error)' } : {}),
+          }}
         />
         <InlineError fieldId={`${id}-street`} error={streetField.fieldError} />
       </div>
@@ -62,8 +71,11 @@ export function AddressInput({ id, legend = 'Address', className, required, erro
           id={`${id}-street2`}
           autoComplete="address-line2"
           aria-describedby={`${id}-street2-error`}
-          onChange={(e) => street2Field.setFormValue(e.currentTarget.value)}
+          onChange={(e) => handleChange(street2Field, e)}
           onBlur={(e) => street2Field.triggerValidation(e.currentTarget.value)}
+          style={{
+            ...(street2Field.fieldError ? { borderColor: 'var(--sform-color-error)' } : {}),
+          }}
         />
         <InlineError fieldId={`${id}-street2`} error={street2Field.fieldError} />
       </div>
@@ -77,8 +89,11 @@ export function AddressInput({ id, legend = 'Address', className, required, erro
           required={required}
           aria-required={required}
           aria-describedby={`${id}-city-error`}
-          onChange={(e) => cityField.setFormValue(e.currentTarget.value)}
+          onChange={(e) => handleChange(cityField, e)}
           onBlur={(e) => cityField.triggerValidation(e.currentTarget.value)}
+          style={{
+            ...(cityField.fieldError ? { borderColor: 'var(--sform-color-error)' } : {}),
+          }}
         />
         <InlineError fieldId={`${id}-city`} error={cityField.fieldError} />
       </div>
@@ -92,8 +107,11 @@ export function AddressInput({ id, legend = 'Address', className, required, erro
           required={required}
           aria-required={required}
           aria-describedby={`${id}-state-error`}
-          onChange={(e) => stateField.setFormValue(e.currentTarget.value)}
+          onChange={(e) => handleChange(stateField, e)}
           onBlur={(e) => stateField.triggerValidation(e.currentTarget.value)}
+          style={{
+            ...(stateField.fieldError ? { borderColor: 'var(--sform-color-error)' } : {}),
+          }}
         />
         <InlineError fieldId={`${id}-state`} error={stateField.fieldError} />
       </div>
@@ -108,8 +126,11 @@ export function AddressInput({ id, legend = 'Address', className, required, erro
           required={required}
           aria-required={required}
           aria-describedby={`${id}-postal-error`}
-          onChange={(e) => postalField.setFormValue(e.currentTarget.value)}
+          onChange={(e) => handleChange(postalField, e)}
           onBlur={(e) => postalField.triggerValidation(e.currentTarget.value)}
+          style={{
+            ...(postalField.fieldError ? { borderColor: 'var(--sform-color-error)' } : {}),
+          }}
         />
         <InlineError fieldId={`${id}-postal`} error={postalField.fieldError} />
       </div>
@@ -123,8 +144,11 @@ export function AddressInput({ id, legend = 'Address', className, required, erro
           required={required}
           aria-required={required}
           aria-describedby={`${id}-country-error`}
-          onChange={(e) => countryField.setFormValue(e.currentTarget.value)}
+          onChange={(e) => handleChange(countryField, e)}
           onBlur={(e) => countryField.triggerValidation(e.currentTarget.value)}
+          style={{
+            ...(countryField.fieldError ? { borderColor: 'var(--sform-color-error)' } : {}),
+          }}
         />
         <InlineError fieldId={`${id}-country`} error={countryField.fieldError} />
       </div>

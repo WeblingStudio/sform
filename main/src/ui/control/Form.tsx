@@ -5,11 +5,10 @@ import { FormErrorsProvider } from '../../context/FormErrorsContext'
 import { UserActionsProvider, useUserActionsContext } from '../../context/UserActionsContext'
 import { FormProgressProvider } from '../../context/FormProgressContext'
 import type { InlineMode } from '../../context/FormErrorsContext'
-import { useFormState, type FormStateResult } from '../../hooks/useFormState'
+import { type FormStateResult } from '../../hooks/useFormState'
 import type { FormErrorsConfig, FormValues } from '../../types'
 import { joinClasses } from '../../utils/class'
 import { reportAutofillFields } from '../../utils/autofill'
-import { Honeypot } from './Honeypot'
 
 export interface FormSubmitSecurity {
   csrfHeaders: Record<string, string>

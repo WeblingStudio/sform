@@ -1,8 +1,10 @@
 import type { OptionItem, ValidationFn } from '../types'
 
-// Returns a ValidationFn that confirms the value is one of the provided options.
-// Use with SelectInput and RadioInput as a defense-in-depth check — FormValues
-// always receives real option values (never tokens), so this comparison is reliable.
+/**
+ * Returns a ValidationFn that confirms the value is one of the provided options.
+ * Use with SelectInput and RadioInput as a defense-in-depth check. FormValues
+ * always receives real option values (never tokens), so this comparison is reliable.
+ */
 export function oneOf(options: OptionItem[], message?: string): ValidationFn {
   const validValues = new Set(options.map((o) => o.value))
   return (value) => {
@@ -11,9 +13,10 @@ export function oneOf(options: OptionItem[], message?: string): ValidationFn {
   }
 }
 
-// Returns a ValidationFn that confirms every selected value is in the provided options.
-// Use with CheckboxGroup. An empty selection passes this check — combine with
-// requireAtLeastOne to also enforce a minimum selection.
+/** Returns a ValidationFn that confirms every selected value is in the provided options.
+ * Use with CheckboxGroup. An empty selection passes this check. Combine with
+ * requireAtLeastOne to also enforce a minimum selection.
+ */
 export function subsetOf(options: OptionItem[], message?: string): ValidationFn {
   const validValues = new Set(options.map((o) => o.value))
   return (value) => {
@@ -22,10 +25,11 @@ export function subsetOf(options: OptionItem[], message?: string): ValidationFn 
   }
 }
 
-// Returns a ValidationFn that requires a non-empty value.
-// Use with TextInput, DateInput, CurrencyInput, SelectInput, RadioInput, and CheckboxSingle.
-// For CheckboxGroup, use requireAtLeastOne — it carries the right default message and
-// the required prop should not be used on the fieldset directly (see CLAUDE.md).
+/** Returns a ValidationFn that requires a non-empty value.
+ * Use with TextInput, DateInput, CurrencyInput, SelectInput, RadioInput, and CheckboxSingle.
+ * For CheckboxGroup, use requireAtLeastOne. It carries the right default message and
+ * the required prop should not be used on the fieldset directly (see CLAUDE.md).
+ */
 export function requiredField(message?: string): ValidationFn {
   return (value) => {
     if (Array.isArray(value) && value.length > 0) return null
@@ -34,9 +38,10 @@ export function requiredField(message?: string): ValidationFn {
   }
 }
 
-// Returns a ValidationFn that requires at least one item to be selected.
-// Use with CheckboxGroup (value is string[]). Also handles string fields
-// where a non-empty value signals completion (e.g. CheckboxSingle stores 'true').
+/** Returns a ValidationFn that requires at least one item to be selected.
+ * Use with CheckboxGroup (value is string[]). Also handles string fields
+ * where a non-empty value signals completion (e.g. CheckboxSingle stores 'true').
+ */
 export function requireAtLeastOne(message?: string): ValidationFn {
   return (value) => {
     if (Array.isArray(value) && value.length > 0) return null

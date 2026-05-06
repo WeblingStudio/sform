@@ -1,8 +1,11 @@
 import React from 'react'
 import { useFormField, type UseFormFieldResult } from '../../hooks/useFormField'
 import { usePageFieldRegistration } from '../../hooks/usePageFieldRegistration'
+import { useInteractionCheck } from '../../hooks/useInteractionCheck'
+import { useUserActionsContext } from '../../context/UserActionsContext'
 import { InlineError } from '../errors/InlineError'
 import { joinClasses } from '../../utils/class'
+import { AUTOFILL_ANIMATION_NAME } from '../../utils/autofill'
 
 type AddressSubField = 'street' | 'street2' | 'city' | 'state' | 'postal' | 'country'
 
@@ -18,6 +21,14 @@ interface AddressInputProps extends React.FieldsetHTMLAttributes<HTMLFieldSetEle
 }
 
 export function AddressInput({ id, legend = 'Address', className, required, errors = {}, ...rest }: AddressInputProps) {
+  const { onFocus: externalOnFocus, onBlur: externalOnBlur, ...fieldsetRest } = rest
+
+  // Single shared interaction check for the whole fieldset — focus/blur/change bubble
+  // up from child inputs. On fieldset exit, each sub-field ID is reported individually
+  // so useSecureSubmit can look them up by their errorsConfig keys.
+  const interaction = useInteractionCheck<HTMLFieldSetElement>()
+  const userActionsCtx = useUserActionsContext()
+
   usePageFieldRegistration(id)
   const streetField  = useFormField(`${id}-street`,  errors.street)
   const street2Field = useFormField(`${id}-street2`, errors.street2)
@@ -26,10 +37,44 @@ export function AddressInput({ id, legend = 'Address', className, required, erro
   const postalField  = useFormField(`${id}-postal`,  errors.postal)
   const countryField = useFormField(`${id}-country`, errors.country)
 
+  const subFieldIds = [
+    `${id}-street`, `${id}-street2`, `${id}-city`,
+    `${id}-state`,  `${id}-postal`,  `${id}-country`,
+  ]
+
+  const handleFocus: React.FocusEventHandler<HTMLFieldSetElement> = (e) => {
+    interaction.handlers.onFocus(e)
+    externalOnFocus?.(e)
+  }
+
+  const handleBlur: React.FocusEventHandler<HTMLFieldSetElement> = (e) => {
+    interaction.handlers.onBlur(e)
+    // Skip when focus moves between sub-fields — only report on group exit.
+    if (e.currentTarget.contains(e.relatedTarget as Node)) return
+    const state = interaction.getInteractionState()
+    for (const subFieldId of subFieldIds) {
+      userActionsCtx?.reportFieldActivity(subFieldId, state)
+    }
+    externalOnBlur?.(e)
+  }
+
   const handleChange = (field: UseFormFieldResult, e: React.ChangeEvent<HTMLInputElement>) => {
+    // Cast: interaction.handlers.onChange expects HTMLFieldSetElement but the event
+    // originates from a child input. isTrusted check inside is element-agnostic.
+    interaction.handlers.onChange(e as unknown as React.ChangeEvent<HTMLFieldSetElement>)
     const value = e.currentTarget.value
     field.setFormValue(value)
     field.triggerValidation(value)
+  }
+
+  const handleAnimationStart = (field: UseFormFieldResult, e: React.AnimationEvent<HTMLInputElement>) => {
+    if (e.animationName !== AUTOFILL_ANIMATION_NAME) return
+    // Browser autofill fills all address sub-fields atomically — report all as trusted.
+    interaction.handlers.onChange(e as unknown as React.ChangeEvent<HTMLFieldSetElement>)
+    field.setFormValue(e.currentTarget.value)
+    for (const subFieldId of subFieldIds) {
+      userActionsCtx?.reportFieldActivity(subFieldId, { hasCompletedInteraction: true, allTrusted: true })
+    }
   }
 
   // `required` is not a valid <fieldset> attribute — applied to each required sub-input individually
@@ -39,7 +84,9 @@ export function AddressInput({ id, legend = 'Address', className, required, erro
       name={id}
       className={joinClasses('sform-field sform-field--address', className)}
       aria-describedby={`${id}-error`}
-      {...rest}
+      onFocus={handleFocus}
+      onBlur={handleBlur}
+      {...fieldsetRest}
     >
       <legend>
         {legend}
@@ -55,9 +102,10 @@ export function AddressInput({ id, legend = 'Address', className, required, erro
           required={required}
           aria-required={required}
           aria-describedby={`${id}-street-error`}
-          className={streetField.fieldError ? 'sform-input--error' : undefined}
+          className={joinClasses('sform-input', streetField.fieldError && 'sform-input--error')}
           onChange={(e) => handleChange(streetField, e)}
           onBlur={(e) => streetField.triggerValidation(e.currentTarget.value)}
+          onAnimationStart={(e) => handleAnimationStart(streetField, e)}
         />
         <InlineError fieldId={`${id}-street`} error={streetField.fieldError} />
       </div>
@@ -69,9 +117,10 @@ export function AddressInput({ id, legend = 'Address', className, required, erro
           id={`${id}-street2`}
           autoComplete="address-line2"
           aria-describedby={`${id}-street2-error`}
-          className={street2Field.fieldError ? 'sform-input--error' : undefined}
+          className={joinClasses('sform-input', street2Field.fieldError && 'sform-input--error')}
           onChange={(e) => handleChange(street2Field, e)}
           onBlur={(e) => street2Field.triggerValidation(e.currentTarget.value)}
+          onAnimationStart={(e) => handleAnimationStart(street2Field, e)}
         />
         <InlineError fieldId={`${id}-street2`} error={street2Field.fieldError} />
       </div>
@@ -85,9 +134,10 @@ export function AddressInput({ id, legend = 'Address', className, required, erro
           required={required}
           aria-required={required}
           aria-describedby={`${id}-city-error`}
-          className={cityField.fieldError ? 'sform-input--error' : undefined}
+          className={joinClasses('sform-input', cityField.fieldError && 'sform-input--error')}
           onChange={(e) => handleChange(cityField, e)}
           onBlur={(e) => cityField.triggerValidation(e.currentTarget.value)}
+          onAnimationStart={(e) => handleAnimationStart(cityField, e)}
         />
         <InlineError fieldId={`${id}-city`} error={cityField.fieldError} />
       </div>
@@ -101,9 +151,10 @@ export function AddressInput({ id, legend = 'Address', className, required, erro
           required={required}
           aria-required={required}
           aria-describedby={`${id}-state-error`}
-          className={stateField.fieldError ? 'sform-input--error' : undefined}
+          className={joinClasses('sform-input', stateField.fieldError && 'sform-input--error')}
           onChange={(e) => handleChange(stateField, e)}
           onBlur={(e) => stateField.triggerValidation(e.currentTarget.value)}
+          onAnimationStart={(e) => handleAnimationStart(stateField, e)}
         />
         <InlineError fieldId={`${id}-state`} error={stateField.fieldError} />
       </div>
@@ -118,9 +169,10 @@ export function AddressInput({ id, legend = 'Address', className, required, erro
           required={required}
           aria-required={required}
           aria-describedby={`${id}-postal-error`}
-          className={postalField.fieldError ? 'sform-input--error' : undefined}
+          className={joinClasses('sform-input', postalField.fieldError && 'sform-input--error')}
           onChange={(e) => handleChange(postalField, e)}
           onBlur={(e) => postalField.triggerValidation(e.currentTarget.value)}
+          onAnimationStart={(e) => handleAnimationStart(postalField, e)}
         />
         <InlineError fieldId={`${id}-postal`} error={postalField.fieldError} />
       </div>
@@ -134,9 +186,10 @@ export function AddressInput({ id, legend = 'Address', className, required, erro
           required={required}
           aria-required={required}
           aria-describedby={`${id}-country-error`}
-          className={countryField.fieldError ? 'sform-input--error' : undefined}
+          className={joinClasses('sform-input', countryField.fieldError && 'sform-input--error')}
           onChange={(e) => handleChange(countryField, e)}
           onBlur={(e) => countryField.triggerValidation(e.currentTarget.value)}
+          onAnimationStart={(e) => handleAnimationStart(countryField, e)}
         />
         <InlineError fieldId={`${id}-country`} error={countryField.fieldError} />
       </div>

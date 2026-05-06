@@ -178,6 +178,17 @@ Counts clicks and optionally locks after the first. Subsequent clicks are always
 }
 ```
 
+#### `usePageValidation()` — `PageNavButton` only (internal)
+Validates all fields registered on the current page. Called on every next-click so inline errors surface regardless of `inlineMode`. Returns true when all fields pass, false when any fail.
+```ts
+{
+  validateCurrentPage: () => boolean
+  // Iterates getFieldIdsByPageIndex(currentPageIndex), calls errorsCtx.validate(fieldId, value, formValues)
+  // for each, and returns false if any field produces an error. Returns true when called outside
+  // a <Form> (no context available — does not block navigation).
+}
+```
+
 #### `useSecureSubmit({ errorsConfig, csrfToken? })` — `FormCore` only (internal)
 Reads `UserActionsContext` and gates submission. Called inside `FormCore` (inside `UserActionsProvider`) — never call it in a component that renders its own `UserActionsProvider`.
 ```ts
@@ -432,6 +443,7 @@ src/hooks/useEntryDuration.test.ts
 src/hooks/useEncryptedOptions.test.ts
 src/hooks/useFormField.test.ts
 src/hooks/usePreventSpamClicks.test.ts
+src/hooks/usePageValidation.test.ts
 src/hooks/useSecureSubmit.test.ts
 ```
 

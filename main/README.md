@@ -494,18 +494,20 @@ interface FormPageListItemProps {
 
 #### PageNavButton
 
-Pre-styled next/previous button wired to `FormProgressContext`.
+Pre-styled next/previous button wired to `FormProgressContext`. On a next-click, validation runs for every field on the current page before navigating — making inline errors visible regardless of `inlineMode`. Navigation is blocked by default when errors are present; set `allowNavigationWithErrors` to permit it.
 
 ```tsx
 <PageNavButton direction="next" />
 <PageNavButton direction="previous" />
 <PageNavButton direction="next" variant="ghost">Continue →</PageNavButton>
+<PageNavButton direction="next" allowNavigationWithErrors />
 ```
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `direction` | `'next' \| 'previous'` | — | Required. Drives `FormProgressContext` navigation and default label/variant. |
 | `variant` | `'primary' \| 'secondary' \| 'ghost'` | `'primary'` for next, `'secondary'` for previous | Visual style. |
+| `allowNavigationWithErrors` | `boolean` | `false` | When `false` (default), a next-click that finds errors surfaces them but blocks navigation. When `true`, validation still runs and errors are shown, but navigation proceeds regardless. Has no effect on previous-direction buttons. |
 
 #### FormSection
 

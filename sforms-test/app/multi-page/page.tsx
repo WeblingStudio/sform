@@ -123,7 +123,7 @@ export default function MultiPagePage() {
                 onChange={(e) => console.log('[CLIENT] [multi-page] contact-preference (DOM):', e.currentTarget.value)}
               />
               <div className="flex justify-between pt-1">
-                <PageNavButton direction="previous" />
+                <PageNavButton direction="previous" allowNavigationWithErrors/>
                 <PageNavButton direction="next" />
               </div>
             </FormPage>
@@ -143,7 +143,7 @@ export default function MultiPagePage() {
                 onChange={(e) => console.log('[CLIENT] [multi-page] role (DOM):', e.currentTarget.value)}
               />
               <div className="flex justify-between pt-1">
-                <PageNavButton direction="previous" />
+                <PageNavButton direction="previous" allowNavigationWithErrors />
                 <Button type="submit">Submit application</Button>
               </div>
             </FormPage>
@@ -160,19 +160,24 @@ function PageListItem({
   pageIndex,
   progressState,
   hasErrors,
+  goToPage
 }: FormPageListItemProps) {
   return (
-    <div key={pageId} style={{
-      display: 'flex',
-      alignItems: 'center',
-      padding: '0.5rem 1rem',
-      borderRadius: '0.375rem',
-      backgroundColor: pageIndex === 0 ? 'var(--sform-color-primary)' : 'transparent',
-      color: 'black',
-      fontWeight: pageIndex === 0 ? '600' : '400',
-      cursor: progressState === 'disabled' ? 'not-allowed' : 'pointer',
-      opacity: progressState === 'disabled' ? 0.5 : 1,
-    }}>
+    <div
+      key={pageId}
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        padding: '0.5rem 1rem',
+        borderRadius: '0.375rem',
+        backgroundColor: pageIndex === 0 ? 'var(--sform-color-primary)' : 'transparent',
+        color: 'black',
+        fontWeight: pageIndex === 0 ? '600' : '400',
+        cursor: progressState === 'disabled' ? 'not-allowed' : 'pointer',
+        opacity: progressState === 'disabled' ? 0.5 : 1,
+      }}
+      onClick={goToPage}
+    >
       <span>{hasErrors ? '⚠️' : '✅'}</span>&nbsp;  
       <span>{pageIndex + 1}.</span>&nbsp;
       <span>{progressState}</span>&nbsp;

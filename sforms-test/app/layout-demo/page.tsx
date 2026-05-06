@@ -92,11 +92,11 @@ export default function LayoutDemoPage() {
                 required
                 onChange={(e) => console.log('[CLIENT] [layout-demo] employment (DOM):', e.currentTarget.value)}
               />
-              <ConditionalSection visible={isEmployed}>
+              <ConditionalSection visible={isEmployed} onUnmount={() => formState.setValue('employer', '')}>
                 <TextInput
                   id="employer"
                   label="Employer name"
-                  required
+                  required={isEmployed}
                   onChange={(e) => console.log('[CLIENT] [layout-demo] employer:', e.currentTarget.value)}
                 />
               </ConditionalSection>

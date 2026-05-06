@@ -584,13 +584,24 @@ Mounts or unmounts its children based on a condition. When hidden, children are 
 <ConditionalSection visible={() => formState.values.country === 'us'}>
   <TextInput id="ssn" label="Social security number" required />
 </ConditionalSection>
+
+// Clear form state when the section hides
+<ConditionalSection
+  visible={formState.values.hasSpouse === 'true'}
+  onUnmount={() => formState.setValues({ ...formState.values, 'spouse-name': '' })}
+>
+  <TextInput id="spouse-name" label="Spouse name" required />
+</ConditionalSection>
 ```
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `visible` | `boolean \| (() => boolean)` | — | Required. Controls whether children are mounted. Accepts a boolean or a zero-argument predicate. |
+| `onUnmount` | `() => void` | — | Called when the section transitions from visible to hidden. Use this to clear field values from `useFormState`. |
 
-> Values from fields inside a `ConditionalSection` remain in `useFormState` after the section unmounts. Call `formState.reset()` or `formState.setValues()` if you need to clear them when the section hides.
+**Validation is excluded automatically.** When a field component unmounts, it deregisters itself from the validation system. `validateAll` on submit skips unmounted fields, and any active errors are cleared. Fields inside a hidden `ConditionalSection` can be included in `errorsConfig` without needing to be removed dynamically.
+
+> Field *values* in `useFormState` persist after unmount. Pass `onUnmount` to clear them if needed — for example, to avoid stale data being submitted or `isDirty` remaining true after the section hides.
 
 ---
 
@@ -919,7 +930,9 @@ Do not use `<TextInput type="password">` — it includes keystroke timing and wi
 
 ### AddressInput sub-fields
 
-`AddressInput` sub-fields (`${id}-street`, `${id}-city`, etc.) do not participate in the interaction audit. They are not covered by the keystroke timing check, the interaction completion check, or autofill detection. A submission containing only `AddressInput` fields will pass the security gate unconditionally. Apply additional server-side validation to address data.
+`AddressInput` sub-fields (`${id}-street`, `${id}-city`, etc.) are covered by the interaction completion check and autofill detection via a shared fieldset-level `useInteractionCheck`. When the user tabs or clicks out of the address group entirely, all six sub-field IDs are reported as having a completed interaction. Autofill is detected per sub-field via `animationstart` and all sub-fields are immediately marked as trusted.
+
+`useEntryDuration` (keystroke timing) is not applied to address sub-fields — they are plain text inputs where machine-speed fill via autofill is expected and legitimate. Apply server-side validation to address data for any constraints beyond presence.
 
 ### Test environments
 

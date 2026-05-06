@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import type { FormErrorsConfig, FormValues, ValidationEntry } from '../types'
 
 // A single field's active error. Carries both the inline message (from callback)
@@ -32,10 +32,12 @@ export interface FormValidationResult {
   // Static entries override dynamic ones. Passed to useSecureSubmit so the
   // interaction-completeness check covers auto-required fields too.
   mergedConfig: FormErrorsConfig
-  // Register validation rules for a field at mount time. Called by useFormField
-  // when a field has required=true. Static errorsConfig takes precedence.
-  registerDynamicField: (fieldId: string, entries: ValidationEntry[]) => void
-  // Remove dynamically registered rules on unmount (e.g. conditional fields).
+  // Called by useFormField on mount/unmount. Tracks which fields are currently
+  // in the DOM so validateAll and getErrorEntries automatically exclude fields
+  // hidden inside ConditionalSections.
+  // entries is optional — omit when the field has no dynamic rules (e.g. no required prop)
+  // so that fields without rules don't cause extra dynamicConfig re-renders.
+  registerDynamicField: (fieldId: string, entries?: ValidationEntry[]) => void
   deregisterDynamicField: (fieldId: string) => void
 }
 
@@ -43,18 +45,31 @@ export function useFormValidation(config: FormErrorsConfig): FormValidationResul
   const [errors, setErrors] = useState<Record<string, FieldError | null>>({})
   const [dynamicConfig, setDynamicConfig] = useState<FormErrorsConfig>({})
 
+  // Tracks which field components are currently mounted. A ref (not state) so
+  // validateAll can read it synchronously without triggering renders on mount/unmount.
+  const mountedFieldsRef = useRef(new Set<string>())
+
   // Static config takes precedence — explicit errorsConfig overrides auto-required rules.
   const mergedConfig = useMemo(
     () => ({ ...dynamicConfig, ...config }),
     [dynamicConfig, config]
   )
 
-  const registerDynamicField = useCallback((fieldId: string, entries: ValidationEntry[]) => {
-    setDynamicConfig((prev) => ({ ...prev, [fieldId]: entries }))
+  const registerDynamicField = useCallback((fieldId: string, entries?: ValidationEntry[]) => {
+    mountedFieldsRef.current.add(fieldId)
+    if (entries?.length) {
+      setDynamicConfig((prev) => ({ ...prev, [fieldId]: entries }))
+    }
   }, [])
 
   const deregisterDynamicField = useCallback((fieldId: string) => {
+    mountedFieldsRef.current.delete(fieldId)
+    setErrors((prev) => {
+      if (prev[fieldId] == null) return prev
+      return { ...prev, [fieldId]: null }
+    })
     setDynamicConfig((prev) => {
+      if (!(fieldId in prev)) return prev
       const { [fieldId]: _removed, ...rest } = prev
       return rest
     })
@@ -91,6 +106,7 @@ export function useFormValidation(config: FormErrorsConfig): FormValidationResul
       let clean = true
 
       for (const fieldId of Object.keys(mergedConfig)) {
+        if (!mountedFieldsRef.current.has(fieldId)) continue
         const error = runField(fieldId, formValues[fieldId] ?? '', formValues)
         next[fieldId] = error
         if (error) clean = false

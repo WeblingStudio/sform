@@ -69,6 +69,10 @@ describe('useFormValidation', () => {
 
   it('validateAll validates every configured field and returns false when any fail', () => {
     const { result } = renderHook(() => useFormValidation(makeConfig()))
+    act(() => {
+      result.current.registerDynamicField('name')
+      result.current.registerDynamicField('email')
+    })
     let clean: boolean
     act(() => {
       clean = result.current.validateAll({ name: '', email: '' })
@@ -79,6 +83,10 @@ describe('useFormValidation', () => {
 
   it('validateAll returns true when all fields pass', () => {
     const { result } = renderHook(() => useFormValidation(makeConfig()))
+    act(() => {
+      result.current.registerDynamicField('name')
+      result.current.registerDynamicField('email')
+    })
     let clean: boolean
     act(() => {
       clean = result.current.validateAll({ name: 'Alice', email: 'alice@test.com' })
@@ -105,7 +113,11 @@ describe('useFormValidation', () => {
       a: [{ label: 'A label', validate: () => 'err' }],
     }
     const { result } = renderHook(() => useFormValidation(config))
-    act(() => { result.current.validateAll({}) })
+    act(() => {
+      result.current.registerDynamicField('z')
+      result.current.registerDynamicField('a')
+      result.current.validateAll({})
+    })
     const entries = result.current.getErrorEntries()
     expect(entries.map((e) => e.fieldId)).toEqual(['z', 'a'])
   })

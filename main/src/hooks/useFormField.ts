@@ -19,8 +19,11 @@ export function useFormField(fieldId: string, propError?: string | null, options
   const progressCtx = useFormProgressContext()
 
   useEffect(() => {
-    if (!options?.required || !options?.label || ctx === null) return
-    ctx.registerDynamicField(fieldId, [{ label: options.label, validate: requiredField() }])
+    if (ctx === null) return
+    const entries = (options?.required && options?.label)
+      ? [{ label: options.label, validate: requiredField() }]
+      : undefined
+    ctx.registerDynamicField(fieldId, entries)
     return () => { ctx.deregisterDynamicField(fieldId) }
   }, [options?.required, options?.label, fieldId, ctx?.registerDynamicField, ctx?.deregisterDynamicField])
 

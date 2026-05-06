@@ -210,10 +210,16 @@ Runs `ValidationEntry.validate(value, formValues)` per rule; stops at first fail
   hasErrors: boolean
   validate(fieldId, value: unknown, formValues?)  // call on blur
   validateAll(formValues)                          // call on submit; returns true if clean
+                                                   // only validates currently-mounted fields
   clearError(fieldId)
   clearAll()
   getInlineError(fieldId) → string | null   // for InlineError
   getErrorEntries() → { fieldId, label }[]  // for ErrorList; preserves config key order
+  registerDynamicField(fieldId, entries?)   // called by useFormField on mount; entries only
+                                            // when field has required=true (auto-required rule)
+  deregisterDynamicField(fieldId)           // called by useFormField on unmount; clears error
+                                            // and removes field from the mounted-fields set so
+                                            // validateAll skips it
 }
 ```
 
@@ -248,7 +254,7 @@ interface FormSubmitSecurity {
 }
 ```
 
-`AddressInput` sub-fields are a known gap — they have no `useInteractionCheck` / `useEntryDuration` and do not report to `UserActionsContext`.
+`AddressInput` uses a single `useInteractionCheck<HTMLFieldSetElement>()` on the fieldset. On fieldset exit (focus leaving the group), it calls `reportFieldActivity` for each sub-field ID (`${id}-street`, `${id}-city`, etc.) with the shared fieldset interaction state. Autofill is detected per sub-field via `animationstart` on each `<input class="sform-input">` — when any sub-field fires, all sub-field IDs are reported as `{ hasCompletedInteraction: true, allTrusted: true }` since browser address autofill fills the group atomically. `useEntryDuration` is not applied to address sub-fields.
 
 **FUTURE:** option value encryption at render time (replacing tokens with cryptographically signed values) and DOM exposure gating for radio/checkbox groups once a UI pattern that doesn't degrade the visible form is identified.
 
@@ -266,6 +272,8 @@ interface FormSubmitSecurity {
 - Submission is suppressed if `FormErrorsContext` contains any errors or if any security check fails.
 - **CheckboxSingle** stores form state as `'true'` (checked) or `''` (unchecked) — not a boolean. Validation rules check for `'true'`.
 - **CheckboxGroup** stores form state as `string[]` of real (decrypted) selected values. `required` must **not** be placed on individual checkbox inputs — on a checkbox it means that specific input must always be checked, not "at least one". Use `aria-required` on the fieldset and enforce the constraint via a `ValidationFn`.
+- **Unmounted fields are excluded from validation automatically.** `useFormField` calls `registerDynamicField(fieldId)` on mount and `deregisterDynamicField(fieldId)` on unmount. `deregisterDynamicField` removes the field from an internal `mountedFieldsRef` set and clears its error. `validateAll` skips fields not in that set, so fields hidden inside a `ConditionalSection` never block submission. This means `errorsConfig` can include keys for conditional fields without needing to be dynamically updated.
+- **`ConditionalSection` accepts an `onUnmount` prop** called when the section transitions from visible to hidden. Use it to clear values from `useFormState` for fields that are no longer shown — combined with the automatic validation exclusion above, this keeps both form state and validation state clean when sections hide.
 
 ### Component contracts
 
@@ -344,7 +352,7 @@ const handleBlur: React.FocusEventHandler<...> = (e) => {
 
 `CheckboxGroup` tracks selected real values exclusively in `realSelectedRef` — DOM reads via `querySelectorAll` are not used because DOM `.value` attributes are tokens.
 
-`AddressInput` calls `useFormField` once per sub-field and wires `onChange` / `onBlur` inline on each `<input>` — there is no shared `handleChange` handler.
+`AddressInput` uses a single `useInteractionCheck<HTMLFieldSetElement>()` on the fieldset, destructures `onFocus`/`onBlur` from `...rest`, and adds `handleFocus`, `handleBlur`, and `handleAnimationStart`. `handleChange(field, e)` casts the event to `HTMLFieldSetElement` before forwarding to `interaction.handlers.onChange` (same pattern as `CheckboxGroup`). On fieldset blur — with the `e.currentTarget.contains(e.relatedTarget)` guard — it reports all six sub-field IDs via `reportFieldActivity`. `handleAnimationStart(field, e)` fires on each sub-field input's `animationstart` and reports all sub-field IDs as trusted immediately.
 
 ### Utilities
 
@@ -387,6 +395,10 @@ sform-currency-symbol         $ / € decorative span
 sform-address-row             per sub-field wrapper row
 sform-radio-option            radio input + label pair
 sform-checkbox-option         checkbox input + label pair (inside a checkbox group)
+sform-input--error            modifier on <input> when fieldError is set
+sform-select--error           modifier on <select> when fieldError is set
+sform-fieldset--error         modifier on <fieldset> (RadioInput, CheckboxGroup) when fieldError is set
+sform-field--error            modifier on wrapper <div> (CheckboxSingle) when fieldError is set
 sform-error-slot              always-present aria-live span (InlineError mount point)
 sform-error-slot--active      modifier when an error is present
 sform-error-list              ErrorList wrapper

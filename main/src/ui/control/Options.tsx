@@ -17,7 +17,7 @@ interface OptionsProps {
  * SelectInput additionally withholds this component from the DOM entirely until
  * hasReceivedFocus is true, preventing cold HTML scraping of the option list.
  *
- * Internal helper — not exported from the library's public surface.
+ * Internal helper. Not exported from the library's public surface.
  */
 export function Options({ mode, options, name, radioGroupId, radioValue, onChange }: OptionsProps) {
   if (mode === 'select') {

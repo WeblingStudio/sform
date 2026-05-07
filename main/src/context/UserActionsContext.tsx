@@ -32,7 +32,7 @@ export interface UserActionsContextValue {
   // Hard gate: sub-50ms keystrokes detected (isSuspiciousEver). Strong bot signal.
   hasSuspiciousActivity: boolean
   // Telemetry only: any event had isTrusted=false (everUntrusted). Legitimate sources
-  // include browser autofill, password managers, and extensions — not a bot signal.
+  // include browser autofill, password managers, and extensions. Not a bot signal.
   hasUntrustedEvents: boolean
   spamClickCount: number
   getFieldEntry: (fieldId: string) => FieldAuditEntry | undefined
@@ -48,7 +48,7 @@ interface UserActionsProviderProps {
 export function UserActionsProvider({ children }: UserActionsProviderProps) {
   const fieldEntriesRef = useRef<Record<string, FieldAuditEntry>>({})
   const honeypotFieldsRef = useRef<Set<string>>(new Set())
-  // Ref shadows for each monotonic flag — avoid redundant setState calls in reportFieldActivity
+  // Ref shadows for each monotonic flag. Avoid redundant setState calls in reportFieldActivity
   const hasSuspiciousActivityRef = useRef(false)
   const hasUntrustedEventsRef = useRef(false)
 
@@ -68,7 +68,7 @@ export function UserActionsProvider({ children }: UserActionsProviderProps) {
       const isSuspiciousEver = (existing?.isSuspiciousEver ?? false) || (duration?.isSuspicious ?? false)
 
       // Trim one non-suspicious entry before inserting a brand-new field ID.
-      // Only isSuspiciousEver entries are preserved — everUntrusted is telemetry and can be evicted.
+      // Only isSuspiciousEver entries are preserved. EverUntrusted is telemetry and can be evicted.
       if (!existing && Object.keys(fieldEntriesRef.current).length >= MAX_ENTRIES) {
         for (const key of Object.keys(fieldEntriesRef.current)) {
           const e = fieldEntriesRef.current[key]
@@ -120,7 +120,7 @@ export function UserActionsProvider({ children }: UserActionsProviderProps) {
     return Array.from(honeypotFieldsRef.current)
   }, [])
 
-  // Keep the highest count seen — a reset + retry shouldn't erase a prior spam burst.
+  // Keep the highest count seen. A reset + retry shouldn't erase a prior spam burst.
   const reportSpamClicks = useCallback((clickCount: number) => {
     setSpamClickCount((prev) => Math.max(prev, clickCount))
   }, [])
@@ -149,7 +149,7 @@ export function UserActionsProvider({ children }: UserActionsProviderProps) {
   return <UserActionsContext.Provider value={value}>{children}</UserActionsContext.Provider>
 }
 
-// Returns null when used outside a <Form> — consumers degrade gracefully.
+// Returns null when used outside a <Form>. Consumers degrade gracefully.
 export function useUserActionsContext(): UserActionsContextValue | null {
   return useContext(UserActionsContext)
 }

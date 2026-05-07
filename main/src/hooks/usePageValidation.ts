@@ -7,14 +7,14 @@ interface PageValidationResult {
   pageErrors: Array<{ fieldId: string; label: string }>
 }
 
-// Internal — used by PageNavButton to validate the current page's fields before navigation.
+// Internal. Used by PageNavButton to validate the current page's fields before navigation.
 export function usePageValidation() {
   const progressCtx = useFormProgressContext()
   const errorsCtx = useFormErrorsContext()
 
   // Runs validation for every field registered on the current page.
   // Updates error state in FormErrorsContext (making inline errors visible).
-  // Returns errors synchronously from validate() return values — do not read
+  // Returns errors synchronously from validate() return values. Do not read
   // errorsCtx.getErrorEntries() here since context state has not re-rendered yet.
   const validateCurrentPage = useCallback((): PageValidationResult => {
     if (!progressCtx || !errorsCtx) return { isClean: true, pageErrors: [] }

@@ -104,7 +104,7 @@ describe('useFormField', () => {
   })
 
   it('context present but error-free does not fall back to propError', () => {
-    // Context is authoritative once a <Form> is present — propError is only for standalone use.
+    // Context is authoritative once a <Form> is present. PropError is only for standalone use.
     // A broken implementation like `ctx.getInlineError(id) ?? propError` would fail this.
     const ctx = makeCtxValue({ getInlineError: vi.fn().mockReturnValue(null) })
     const { result } = renderHook(() => useFormField('name', 'Prop error'), { wrapper: makeWrapper(ctx) })

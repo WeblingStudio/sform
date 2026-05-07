@@ -34,7 +34,7 @@ export function useFormField(fieldId: string, propError?: string | null, options
     (value: unknown) => {
       if (ctx === null) return
       // Always validate in blur mode.
-      // In submit/page mode, validate eagerly once errors are already visible — either
+      // In submit/page mode, validate eagerly once errors are already visible. Either
       // after the first submit attempt or after a failed page navigation attempt.
       const errorsVisible = ctx.hasSubmitted || !!progressCtx?.hasAttemptedPageNavigation
       if (ctx.inlineMode !== 'blur' && !errorsVisible) return

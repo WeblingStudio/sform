@@ -19,12 +19,12 @@ interface DateInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   error?: string | null
   // type defaults to 'date'. minDate/maxDate/onDateChange are designed for type="date".
   // type: 'date' | 'datetime-local' | 'time' | 'month' | 'week'
-  // Convenience props — accept a Date object or an ISO string ("YYYY-MM-DD").
+  // Convenience props. Accept a Date object or an ISO string ("YYYY-MM-DD").
   // Take precedence over the standard min/max string attributes if both are provided.
   minDate?: Date | string
   maxDate?: Date | string
   // Called on every change with the parsed date and range-validity flag.
-  // Return value is ignored — date inputs need no display-text override.
+  // Return value is ignored. Date inputs need no display-text override.
   onDateChange?: (values: DateValues) => void
 }
 
@@ -50,7 +50,7 @@ export function DateInput({
   } = rest
 
   // minDate/maxDate take precedence over raw min/max string attrs.
-  // min/max are typed as number | string in InputHTMLAttributes — coerce to string
+  // min/max are typed as number | string in InputHTMLAttributes. Coerce to string
   // since date input constraints are always "YYYY-MM-DD" strings.
   const effectiveMin = minDate != null ? toISODateString(minDate)
     : minAttr != null ? String(minAttr) : undefined

@@ -17,8 +17,8 @@ const COUNTRY_OPTIONS: OptionItem[] = [
 
 const PLAN_OPTIONS: OptionItem[] = [
   { label: 'Free', value: 'free' },
-  { label: 'Pro — $9/mo', value: 'pro' },
-  { label: 'Team — $29/mo', value: 'team' },
+  { label: 'Pro - $9/mo', value: 'pro' },
+  { label: 'Team - $29/mo', value: 'team' },
 ]
 
 const INTEREST_OPTIONS: OptionItem[] = [
@@ -48,7 +48,7 @@ export default function OptionsPage() {
         <h1 className="text-xl font-bold text-gray-900 mb-1">Option Inputs</h1>
         <p className="text-xs text-gray-500 mb-6">
           SelectInput, RadioInput, CheckboxInput (single + group). Validated with oneOf, subsetOf, requireAtLeastOne.
-          Option values are encrypted in the DOM — inspect elements to verify.
+          Option values are encrypted in the DOM. Inspect elements to verify.
         </p>
 
         <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
@@ -77,14 +77,14 @@ export default function OptionsPage() {
               options={COUNTRY_OPTIONS}
               placeholder="Select a country"
               required
-              onChange={(e) => console.log('[CLIENT] [options] country changed (DOM value — may be a token):', e.currentTarget.value)}
+              onChange={(e) => console.log('[CLIENT] [options] country changed (DOM value. May be a token):', e.currentTarget.value)}
             />
             <RadioInput
               id="plan"
               legend="Billing plan"
               options={PLAN_OPTIONS}
               required
-              onChange={(e) => console.log('[CLIENT] [options] plan changed (DOM value — may be a token):', e.currentTarget.value)}
+              onChange={(e) => console.log('[CLIENT] [options] plan changed (DOM value. May be a token):', e.currentTarget.value)}
             />
             <CheckboxInput
               id="interests"

@@ -18,7 +18,7 @@ function makeWrapper(pageId: string | null, withProgress = true) {
 }
 
 // Combined hook: registers a page, registers a field, then exposes the context
-// for assertions — all sharing a single provider instance.
+// for assertions. All sharing a single provider instance.
 function useSetupWithPage(fieldId: string, pageConfig: PageConfig) {
   const ctx = useFormProgressContext()
   // Register the page on mount so getPageIndexForField has something to resolve against.

@@ -15,7 +15,7 @@ interface RadioInputProps extends Omit<React.FieldsetHTMLAttributes<HTMLFieldSet
   options: OptionItem[]
   className?: string
   required?: boolean
-  // Accepts real option values — tokens are managed internally. Controlled
+  // Accepts real option values. Tokens are managed internally. Controlled
   // consumers can store the value from onChange without knowing about tokens.
   value?: string
   onChange?: React.ChangeEventHandler<HTMLInputElement>
@@ -33,7 +33,7 @@ export function RadioInput({ id, legend, options, className, required, value, on
   const userActionsCtx = useUserActionsContext()
   usePageFieldRegistration(id)
 
-  // Tracks the last real value from a trusted selection — used for blur-time
+  // Tracks the last real value from a trusted selection. Used for blur-time
   // validation so the validator never sees a DOM token.
   const lastRealValueRef = useRef<string>('')
 
@@ -67,7 +67,7 @@ export function RadioInput({ id, legend, options, className, required, value, on
   // the ?? fallback passes tokens through as-is so controlled mode works either way.
   const radioValue = value !== undefined ? (encryptToToken(value) ?? value) : undefined
 
-  // `required` is not a valid <fieldset> attribute — applied to inner inputs via Options
+  // `required` is not a valid <fieldset> attribute. Applied to inner inputs via Options
   return (
     <fieldset
       id={id}

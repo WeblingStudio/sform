@@ -87,7 +87,7 @@ describe('useSecureSubmit', () => {
       act(() => {
         result.current.ctx!.reportFieldActivity(
           'email',
-          { hasCompletedInteraction: true, allTrusted: false }, // everUntrusted — telemetry only
+          { hasCompletedInteraction: true, allTrusted: false }, // everUntrusted. Telemetry only
           { isSuspicious: false, changeCount: 1, minKeystrokeInterval: null }
         )
       })
@@ -172,7 +172,7 @@ describe('useSecureSubmit', () => {
         }),
         { wrapper: makeWrapper() }
       )
-      // email was changed from the baseline — requires an audit entry
+      // email was changed from the baseline. Requires an audit entry
       expect(result.current.isSubmissionSafe({ name: 'Alice', email: 'new@b.com' })).toBe(false)
     })
 

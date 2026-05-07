@@ -5,7 +5,7 @@ import type { FormErrorsConfig, FormValues, ValidationEntry } from '../../types'
 import { joinClasses } from '../../utils/class'
 
 /*
- * CSS classes (consumer-provided — no stylesheet in this package):
+ * CSS classes (consumer-provided. No stylesheet in this package):
  *
  * sform-nested                  root wrapper
  * sform-nested--horizontal      layout modifier

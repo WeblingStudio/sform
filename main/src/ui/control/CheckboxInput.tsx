@@ -24,7 +24,7 @@ interface CheckboxGroupProps extends Omit<React.FieldsetHTMLAttributes<HTMLField
   id: string
   legend: string
   options: OptionItem[]
-  // Accepts real option values — tokens are managed internally.
+  // Accepts real option values. Tokens are managed internally.
   values?: string[]
   onChange?: (selected: string[]) => void
   label?: never
@@ -145,14 +145,14 @@ function CheckboxGroup({
 
   const handleBlur: React.FocusEventHandler<HTMLFieldSetElement> = (e) => {
     interaction.handlers.onBlur(e)
-    // Skip when focus moves to another option within the group — only validate on group exit.
+    // Skip when focus moves to another option within the group. Only validate on group exit.
     if (e.currentTarget.contains(e.relatedTarget as Node)) return
     triggerValidation(realSelectedRef.current)
     userActionsCtx?.reportFieldActivity(id, interaction.getInteractionState())
     externalOnBlur?.(e)
   }
 
-  // `required` is not a valid <fieldset> attribute — applied to inner inputs only.
+  // `required` is not a valid <fieldset> attribute. Applied to inner inputs only.
   return (
     <fieldset
       id={id}

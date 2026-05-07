@@ -10,12 +10,12 @@ export interface InteractionCheckResult<T extends HTMLElement = HTMLInputElement
     onChange: React.ChangeEventHandler<T>
     onBlur: React.FocusEventHandler<T>
   }
-  // True on the first trusted onFocus — used to gate options out of the DOM until
+  // True on the first trusted onFocus. Used to gate options out of the DOM until
   // a real user interaction, preventing programmatic scraping. Monotonic: never unset.
   hasReceivedFocus: boolean
   // Returns the synchronously-updated interaction state after any handler call.
   // Read this in handleBlur rather than storing hasCompletedInteraction/allTrusted as
-  // separate reactive properties — the state setters called inside onBlur haven't
+  // separate reactive properties. The state setters called inside onBlur haven't
   // committed by the time the component reads back from the hook in the same handler.
   getInteractionState: () => { hasCompletedInteraction: boolean; allTrusted: boolean }
 }

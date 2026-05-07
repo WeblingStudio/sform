@@ -78,7 +78,7 @@ describe('usePreventSpamClicks', () => {
     expect(handler).toHaveBeenCalledTimes(2)
   })
 
-  it('isLocked is boolean and clickCount is cumulative — they are independent', () => {
+  it('isLocked is boolean and clickCount is cumulative. They are independent', () => {
     const { result } = renderHook(() => usePreventSpamClicks())
     const wrapped = result.current.onClickWrapper(undefined, true)
     act(() => { wrapped(makeMouseEvent()) })

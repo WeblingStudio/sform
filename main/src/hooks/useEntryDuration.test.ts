@@ -81,7 +81,7 @@ describe('useEntryDuration', () => {
       vi.advanceTimersByTime(10)
       result.current.handlers.onChange(makeChange())
     })
-    // Not yet blurred — still false
+    // Not yet blurred. Still false
     expect(result.current.isSuspicious).toBe(false)
   })
 
@@ -99,7 +99,7 @@ describe('useEntryDuration', () => {
     expect(result.current.minKeystrokeInterval).toBe(200)
   })
 
-  it('onFocus resets the session — isSuspicious clears on re-entry', () => {
+  it('onFocus resets the session. IsSuspicious clears on re-entry', () => {
     const { result } = renderHook(() => useEntryDuration())
     // Trigger suspicious in first session
     act(() => {

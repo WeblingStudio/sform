@@ -2,7 +2,7 @@ import type React from 'react'
 
 // jsdom sets isTrusted as non-configurable on real Event instances, so we use
 // plain object mocks instead. Hooks only read e.nativeEvent.isTrusted and
-// e.currentTarget.value — the minimal shape is sufficient.
+// e.currentTarget.value. The minimal shape is sufficient.
 
 export function makeFocusEvent(isTrusted: boolean): React.FocusEvent<HTMLInputElement> {
   return { nativeEvent: { isTrusted } } as unknown as React.FocusEvent<HTMLInputElement>

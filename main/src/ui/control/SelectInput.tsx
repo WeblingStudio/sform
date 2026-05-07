@@ -28,7 +28,7 @@ export function SelectInput({ id, label, options, className, required, placehold
   const userActionsCtx = useUserActionsContext()
   usePageFieldRegistration(id)
 
-  // Tracks the last real value from a trusted selection — used for blur-time
+  // Tracks the last real value from a trusted selection. Used for blur-time
   // validation so the validator never sees a DOM token.
   const lastRealValueRef = useRef<string>('')
 

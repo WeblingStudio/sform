@@ -6,7 +6,7 @@ import { useUserActionsContext } from '../../context/UserActionsContext'
 import { InlineError } from '../errors/InlineError'
 import { joinClasses } from '../../utils/class'
 
-// type is intentionally omitted — it is managed internally by the show/hide toggle.
+// type is intentionally omitted. It is managed internally by the show/hide toggle.
 interface PasswordInputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'> {
   id: string
   label: string
@@ -41,7 +41,7 @@ export function PasswordInput({ id, label, className, required, error, ...rest }
   const handleBlur: React.FocusEventHandler<HTMLInputElement> = (e) => {
     interaction.handlers.onBlur(e)
     triggerValidation(e.currentTarget.value)
-    // Duration arg omitted — no useEntryDuration on password fields.
+    // Duration arg omitted. No useEntryDuration on password fields.
     userActionsCtx?.reportFieldActivity(id, interaction.getInteractionState())
     externalOnBlur?.(e)
   }

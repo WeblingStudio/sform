@@ -14,7 +14,7 @@ export interface FormSubmitSecurity {
   csrfHeaders: Record<string, string>
   spamClickCount: number
   // True if any field event had isTrusted=false (autofill, password managers, extensions).
-  // Not a bot signal — provided for consumer telemetry only.
+  // Not a bot signal. Provided for consumer telemetry only.
   hasUntrustedEvents: boolean
 }
 
@@ -39,7 +39,7 @@ interface FormProps<T extends FormValues> extends Omit<React.FormHTMLAttributes<
   onSubmit?: (e: React.SubmitEvent<HTMLFormElement>, security: FormSubmitSecurity) => void
 }
 
-// Outer shell — provides UserActionsProvider and FormProgressProvider so FormCore hooks can read them.
+// Outer shell. Provides UserActionsProvider and FormProgressProvider so FormCore hooks can read them.
 export function Form<T extends FormValues>(props: FormProps<T>) {
   return (
     <UserActionsProvider>
@@ -50,7 +50,7 @@ export function Form<T extends FormValues>(props: FormProps<T>) {
   )
 }
 
-// Inner component — runs inside UserActionsProvider so useSecureSubmit can read the context.
+// Inner component. Runs inside UserActionsProvider so useSecureSubmit can read the context.
 function FormCore<T extends FormValues>({
   children,
   className,

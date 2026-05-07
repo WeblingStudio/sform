@@ -7,7 +7,7 @@ import type { UserActionsContextValue } from '../../src/context/UserActionsConte
 
 type FormProps = React.ComponentPropsWithoutRef<typeof Form>
 
-// Renders ui inside a <Form> with real providers — never mock own modules.
+// Renders ui inside a <Form> with real providers. Never mock own modules.
 export function renderWithForm(ui: React.ReactNode, formProps: Omit<FormProps, 'children'> = {}): RenderResult {
   return render(<Form {...formProps}>{ui}</Form>)
 }

@@ -13,7 +13,7 @@ export interface FormValidationResult {
   errors: Record<string, FieldError | null>
   // True if any field currently has an active error.
   hasErrors: boolean
-  // Validate a single field — call on blur. Accepts optional formValues so
+  // Validate a single field. Call on blur. Accepts optional formValues so
   // cross-field rules (e.g. confirm password) have access to sibling values.
   validate: (fieldId: string, value: unknown, formValues?: FormValues) => FieldError | null
   // Validate every configured field at once, call on submit attempt.
@@ -35,7 +35,7 @@ export interface FormValidationResult {
   // Called by useFormField on mount/unmount. Tracks which fields are currently
   // in the DOM so validateAll and getErrorEntries automatically exclude fields
   // hidden inside ConditionalSections.
-  // entries is optional — omit when the field has no dynamic rules (e.g. no required prop)
+  // entries is optional. Omit when the field has no dynamic rules (e.g. no required prop)
   // so that fields without rules don't cause extra dynamicConfig re-renders.
   registerDynamicField: (fieldId: string, entries?: ValidationEntry[]) => void
   deregisterDynamicField: (fieldId: string) => void
@@ -49,7 +49,7 @@ export function useFormValidation(config: FormErrorsConfig): FormValidationResul
   // validateAll can read it synchronously without triggering renders on mount/unmount.
   const mountedFieldsRef = useRef(new Set<string>())
 
-  // Static config takes precedence — explicit errorsConfig overrides auto-required rules.
+  // Static config takes precedence. Explicit errorsConfig overrides auto-required rules.
   const mergedConfig = useMemo(
     () => ({ ...dynamicConfig, ...config }),
     [dynamicConfig, config]

@@ -21,7 +21,7 @@ describe('useInteractionCheck', () => {
     expect(result.current.hasReceivedFocus).toBe(false)
   })
 
-  it('hasReceivedFocus is monotonic — does not reset on subsequent events', () => {
+  it('hasReceivedFocus is monotonic. Does not reset on subsequent events', () => {
     const { result } = renderHook(() => useInteractionCheck())
     act(() => { result.current.handlers.onFocus(makeFocusEvent(true)) })
     act(() => { result.current.handlers.onFocus(makeFocusEvent(false)) })
@@ -58,13 +58,13 @@ describe('useInteractionCheck', () => {
       expect(result.current.getInteractionState().hasCompletedInteraction).toBe(false)
     })
 
-    it('hasCompletedInteraction is monotonic — stays true after a subsequent untrusted session', () => {
+    it('hasCompletedInteraction is monotonic. Stays true after a subsequent untrusted session', () => {
       const { result } = renderHook(() => useInteractionCheck())
-      // First session — trusted, sets hasCompletedInteraction
+      // First session. Trusted, sets hasCompletedInteraction
       act(() => { result.current.handlers.onFocus(makeFocusEvent(true)) })
       act(() => { result.current.handlers.onChange(makeChangeEvent(true)) })
       act(() => { result.current.handlers.onBlur(makeBlurEvent(true)) })
-      // Second session — untrusted blur
+      // Second session. Untrusted blur
       act(() => { result.current.handlers.onFocus(makeFocusEvent(true)) })
       act(() => { result.current.handlers.onChange(makeChangeEvent(true)) })
       act(() => { result.current.handlers.onBlur(makeBlurEvent(false)) })

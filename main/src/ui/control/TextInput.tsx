@@ -14,7 +14,7 @@ interface TextInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   className?: string
   error?: string | null
   // type defaults to 'text'; pass 'email', 'tel', 'url', or 'search' as needed
-  // For password fields use <PasswordInput> — it skips keystroke timing to avoid flagging password managers
+  // For password fields use <PasswordInput>. It skips keystroke timing to avoid flagging password managers
 }
 
 export function TextInput({ id, label, className, required, error, type = 'text', ...rest }: TextInputProps) {

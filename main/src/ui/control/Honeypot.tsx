@@ -8,7 +8,7 @@ interface HoneypotProps {
   fieldName?: string
 }
 
-// Inline styles are intentional here — a CSS class name like `.sform-offscreen` is
+// Inline styles are intentional here. A CSS class name like `.sform-offscreen` is
 // detectable by bots that parse stylesheets. Inline styles require runtime DOM inspection.
 const hiddenStyle: React.CSSProperties = {
   position: 'absolute',

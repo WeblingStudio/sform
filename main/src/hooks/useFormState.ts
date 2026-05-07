@@ -4,9 +4,9 @@ import type { FormValues } from '../types'
 export interface FormStateResult<T> {
   // Current field values. Keyed by field id.
   values: T
-  // Update a single field — called automatically by input components when inside a <Form>.
+  // Update a single field. Called automatically by input components when inside a <Form>.
   setValue: (fieldId: string, value: unknown) => void
-  // Batch-set values — use to load saved or server-provided form content.
+  // Batch-set values. Use to load saved or server-provided form content.
   setValues: (newValues: T) => void
   // Reset to initial values, or to the provided values if supplied.
   reset: (toValues?: T) => void

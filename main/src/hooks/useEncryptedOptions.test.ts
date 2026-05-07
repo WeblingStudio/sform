@@ -36,7 +36,7 @@ describe('useEncryptedOptions', () => {
       expect(secondTokens).toEqual(firstTokens)
     })
 
-    it('preserves label and disabled flag — only value is replaced', () => {
+    it('preserves label and disabled flag. Only value is replaced', () => {
       const opts: OptionItem[] = [{ label: 'Apple', value: 'apple', disabled: true }]
       const { result } = renderHook(() => useEncryptedOptions(opts))
       expect(result.current.encryptedOptions[0]?.label).toBe('Apple')
@@ -51,7 +51,7 @@ describe('useEncryptedOptions', () => {
       expect(result.current.decryptTrusted(token, true)).toBe('apple')
     })
 
-    it('returns null when isTrusted is false — security invariant, never negotiable', () => {
+    it('returns null when isTrusted is false. Security invariant, never negotiable', () => {
       const { result } = renderHook(() => useEncryptedOptions(OPTIONS))
       const token = result.current.encryptedOptions[0]?.value ?? ''
       expect(result.current.decryptTrusted(token, false)).toBeNull()

@@ -1,4 +1,4 @@
-// Hooks — public API
+// Hooks Public API
 export { useFormState } from './hooks/useFormState'
 export type { FormStateResult } from './hooks/useFormState'
 

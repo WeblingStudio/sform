@@ -15,7 +15,7 @@ export interface FormProgressContextValue {
   prevPage: () => void
   registerPage: (config: PageConfig) => void
   unregisterPage: (id: string) => void
-  // Field-to-page registry — populated by usePageFieldRegistration on component mount.
+  // Field-to-page registry. Populated by usePageFieldRegistration on component mount.
   registerFieldOnPage: (fieldId: string, pageId: string) => void
   getPageIndexForField: (fieldId: string) => number | undefined
   getFieldIdsByPageIndex: (pageIndex: number) => string[]
@@ -145,7 +145,7 @@ export function FormProgressProvider({ children }: FormProgressProviderProps) {
   return <FormProgressContext.Provider value={value}>{children}</FormProgressContext.Provider>
 }
 
-// Returns null when used outside a <Form> — consumers degrade gracefully.
+// Returns null when used outside a <Form>. Consumers degrade gracefully.
 export function useFormProgressContext(): FormProgressContextValue | null {
   return useContext(FormProgressContext)
 }

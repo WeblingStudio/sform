@@ -19,7 +19,7 @@ export function sanitizeCurrencyInput(raw: string, opts: CurrencyFormatOptions =
   // Keep only digits, commas, and periods
   let result = raw.replace(/[^\d,.]/g, '')
 
-  // Collapse multiple decimal points — keep only the first
+  // Collapse multiple decimal points. Keep only the first
   const firstDot = result.indexOf('.')
   if (firstDot !== -1) {
     result = result.slice(0, firstDot + 1) + result.slice(firstDot + 1).replace(/\./g, '')
@@ -48,7 +48,7 @@ export function parseCurrencyValue(raw: string): number | null {
 }
 
 // Formats a number to a locale-aware display string (e.g. 1234.5 → "1,234.50").
-// Does not include the currency symbol — the component renders that separately.
+// Does not include the currency symbol. The component renders that separately.
 export function formatCurrencyDisplay(value: number, opts: CurrencyFormatOptions = {}): string {
   const { wholeDollarsOnly = false } = opts
   return new Intl.NumberFormat('en-US', {
@@ -64,9 +64,9 @@ export function stripCurrencyFormatting(display: string): string {
 }
 
 // Derives all three representations from a raw input string.
-// rawText  — the sanitized input as typed
-// displayValue — the formatted string that would appear after blur
-// numericValue — the parsed number, or null if input is empty / incomplete
+// rawText . The sanitized input as typed
+// displayValue. The formatted string that would appear after blur
+// numericValue. The parsed number, or null if input is empty / incomplete
 export function computeCurrencyValues(rawText: string, opts: CurrencyFormatOptions = {}): CurrencyValues {
   const numericValue = parseCurrencyValue(rawText)
   const displayValue = numericValue !== null ? formatCurrencyDisplay(numericValue, opts) : ''

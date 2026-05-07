@@ -6,7 +6,7 @@ export interface EncryptedOptionsResult {
   // session-unique opaque UUID token. Safe to spread into the DOM.
   encryptedOptions: OptionItem[]
   // Returns the real value only when isTrusted is true; null otherwise.
-  // Mirrors the trust model of useInteractionCheck — genuine user-initiated
+  // Mirrors the trust model of useInteractionCheck. Genuine user-initiated
   // browser events set isTrusted; programmatic dispatches do not.
   decryptTrusted: (token: string, isTrusted: boolean) => string | null
   // Maps a real option value to its stable session token. Used by controlled
@@ -22,7 +22,7 @@ export function useEncryptedOptions(options: OptionItem[]): EncryptedOptionsResu
   const valueToToken = useRef(new Map<string, string>())
 
   // Tokens are generated once per unique real value and reused on every
-  // subsequent render — same options produce the same tokens for the component's
+  // subsequent render. Same options produce the same tokens for the component's
   // lifetime, so controlled comparisons remain stable.
   const encryptedOptions = useMemo<OptionItem[]>(
     () =>
@@ -38,7 +38,7 @@ export function useEncryptedOptions(options: OptionItem[]): EncryptedOptionsResu
     [options]
   )
 
-  // Both callbacks close only over refs (stable) — empty dep arrays are correct.
+  // Both callbacks close only over refs (stable). Empty dep arrays are correct.
   const decryptTrusted = useCallback((token: string, isTrusted: boolean): string | null => {
     if (!isTrusted) return null
     return tokenToValue.current.get(token) ?? null

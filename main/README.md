@@ -42,9 +42,9 @@ Components are drop-in replacements for standard HTML inputs. The security check
 - Keystroke timing detection to flag machine-speed input
 - Encrypted `value` attributes on select, radio, and checkbox options to prevent option scraping
 - Options withheld from the DOM until triggered by a physical focus event (`SelectInput`)
-- Native browser autofill detection — autofilled fields are trusted automatically
+- Native browser autofill detection. Autofilled fields are trusted automatically
 - CSRF token delivery via request headers on submission
-- Spam-click counting and prevention on submit buttons — repeat clicks are counted via `onSpamClick` for UX telemetry and double-submission is blocked via the handler, while `aria-disabled` keeps the element interactive so every click is captured
+- Spam-click counting and prevention on submit buttons. Repeat clicks are counted via `onSpamClick` for UX telemetry and double-submission is blocked via the handler, while `aria-disabled` keeps the element interactive so every click is captured
 
 **Validation**
 - Per-field validation rules via `FormErrorsConfig`
@@ -141,9 +141,9 @@ Root provider. Must wrap all other sform components.
 ```ts
 interface FormSubmitSecurity {
   csrfHeaders: Record<string, string>  // { 'X-CSRF-Token': token } or {}
-  spamClickCount: number               // repeat clicks counted by the spam gate — UX telemetry
+  spamClickCount: number               // repeat clicks counted by the spam gate. UX telemetry
   hasUntrustedEvents: boolean          // true if any field received an isTrusted:false event
-                                       // (autofill, password manager) — telemetry only, not a gate
+                                       // (autofill, password manager). Telemetry only, not a gate
 }
 ```
 
@@ -344,15 +344,15 @@ Composite input rendering street, street2, city, state, postal, and country sub-
 
 Two independent states:
 
-**Spam gate** (`type="submit"` only) — locks after the first click that passes validation, preventing double-submission. Uses `aria-disabled` + the `sform-btn--locked` CSS modifier rather than the native `disabled` attribute, so repeat clicks still fire and can be counted. Resets automatically when `isLoading` transitions `true → false`, when validation errors appear, or after a 500 ms fallback when `isLoading` is not provided.
+**Spam gate** (`type="submit"` only). Locks after the first click that passes validation, preventing double-submission. Uses `aria-disabled` + the `sform-btn--locked` CSS modifier rather than the native `disabled` attribute, so repeat clicks still fire and can be counted. Resets automatically when `isLoading` transitions `true → false`, when validation errors appear, or after a 500 ms fallback when `isLoading` is not provided.
 
-**Loading state** (`isLoading` prop) — shows a spinner and `aria-busy`. Uses the native `disabled` attribute, blocking all interaction until cleared.
+**Loading state** (`isLoading` prop). Shows a spinner and `aria-busy`. Uses the native `disabled` attribute, blocking all interaction until cleared.
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `variant` | `'primary' \| 'secondary' \| 'ghost'` | `'primary'` | Visual style. |
 | `isLoading` | `boolean` | — | Shows spinner and natively disables the button. When it transitions `true → false`, the spam gate resets so the user can resubmit. |
-| `onSpamClick` | `(clickCount: number) => void` | — | Called on every repeat click (count ≥ 2) within a single submission attempt. UX telemetry only — not a security signal. |
+| `onSpamClick` | `(clickCount: number) => void` | — | Called on every repeat click (count ≥ 2) within a single submission attempt. UX telemetry only. Not a security signal. |
 
 #### Honeypot
 
@@ -465,7 +465,7 @@ Renders `null` when there are no registered pages or when used outside a `<Form>
 />
 ```
 
-The render prop receives a `FormPageListItemProps` object for each registered page in registration order. Navigation position and validation errors are exposed as separate fields so every combination can be styled independently — for example, a current page with errors, or a completed page that still has errors.
+The render prop receives a `FormPageListItemProps` object for each registered page in registration order. Navigation position and validation errors are exposed as separate fields so every combination can be styled independently. For example, a current page with errors, or a completed page that still has errors.
 
 ```ts
 type PageProgressState = 'current' | 'visited' | 'enabled' | 'disabled'
@@ -499,9 +499,9 @@ interface FormPageListItemProps {
 
 #### PageNavButton
 
-Pre-styled next/previous button wired to `FormProgressContext`. On a next-click, validation runs for every field on the current page before navigating — making inline errors visible regardless of `inlineMode`. Navigation is blocked by default when errors are present; set `allowNavigationWithErrors` to permit it.
+Pre-styled next/previous button wired to `FormProgressContext`. On a next-click, validation runs for every field on the current page before navigating. Making inline errors visible regardless of `inlineMode`. Navigation is blocked by default when errors are present; set `allowNavigationWithErrors` to permit it.
 
-Place `<ErrorList>` anywhere in the page layout — it self-populates with current-page errors after the first next-click. For full placement control, use `onValidate` to receive errors in state instead.
+Place `<ErrorList>` anywhere in the page layout. It self-populates with current-page errors after the first next-click. For full placement control, use `onValidate` to receive errors in state instead.
 
 ```tsx
 <PageNavButton direction="next" />
@@ -511,13 +511,13 @@ Place `<ErrorList>` anywhere in the page layout — it self-populates with curre
 ```
 
 ```tsx
-// Self-populating page error list — place anywhere in the layout
+// Self-populating page error list. Place anywhere in the layout
 <ErrorList heading="Fix these errors before continuing:" />
 <PageNavButton direction="next" />
 ```
 
 ```tsx
-// Manual placement via onValidate — stores errors in state, render ErrorList anywhere
+// Manual placement via onValidate. Stores errors in state, render ErrorList anywhere
 const [pageErrors, setPageErrors] = useState<FieldErrorEntry[]>([])
 
 <ErrorList errors={pageErrors} heading="Fix these errors before continuing:" />
@@ -572,7 +572,7 @@ Lays out its children in a CSS grid with equal-width columns. Stack multiple `Fo
 
 #### ConditionalSection
 
-Mounts or unmounts its children based on a condition. When hidden, children are removed from the DOM entirely — hidden fields do not participate in validation or submission.
+Mounts or unmounts its children based on a condition. When hidden, children are removed from the DOM entirely. Hidden fields do not participate in validation or submission.
 
 ```tsx
 // Boolean prop
@@ -601,7 +601,7 @@ Mounts or unmounts its children based on a condition. When hidden, children are 
 
 **Validation is excluded automatically.** When a field component unmounts, it deregisters itself from the validation system. `validateAll` on submit skips unmounted fields, and any active errors are cleared. Fields inside a hidden `ConditionalSection` can be included in `errorsConfig` without needing to be removed dynamically.
 
-> Field *values* in `useFormState` persist after unmount. Pass `onUnmount` to clear them if needed — for example, to avoid stale data being submitted or `isDirty` remaining true after the section hides.
+> Field *values* in `useFormState` persist after unmount. Pass `onUnmount` to clear them if needed. For example, to avoid stale data being submitted or `isDirty` remaining true after the section hides.
 
 ---
 
@@ -899,17 +899,17 @@ export function ApplicationForm() {
 
 ### Password managers
 
-sform detects native browser autofill via a CSS `animationstart` technique — the browser applies `:-webkit-autofill` when it fills a field, which triggers a known animation name that input components listen for. This marks the field as trusted and unblocks submission.
+sform detects native browser autofill via a CSS `animationstart` technique. The browser applies `:-webkit-autofill` when it fills a field, which triggers a known animation name that input components listen for. This marks the field as trusted and unblocks submission.
 
 Password managers (1Password, Bitwarden, Dashlane, and others) fill fields through their own mechanisms rather than native browser autofill. `:-webkit-autofill` is not applied, so the animation signal does not fire. Depending on the password manager and browser combination, the resulting change events may have `isTrusted: false`.
 
 Concretely: if a user relies exclusively on a password manager and never otherwise interacts with a field (no focus, no manual keystroke), that field will not have a completed interaction audit entry and the submission will be silently blocked.
 
-In practice most users trigger a focus event before or after a password manager fills a field (clicking into the field, tabbing away), which is sufficient to unblock submission. However, this is not guaranteed. The recommended mitigation is to surface a fallback in your `onSubmit` handler when `security.hasUntrustedEvents` is `true` — for example, a secondary verification step or a support prompt — rather than silently discarding the submission.
+In practice most users trigger a focus event before or after a password manager fills a field (clicking into the field, tabbing away), which is sufficient to unblock submission. However, this is not guaranteed. The recommended mitigation is to surface a fallback in your `onSubmit` handler when `security.hasUntrustedEvents` is `true`. For example, a secondary verification step or a support prompt. Rather than silently discarding the submission.
 
 ### HTML5 constraint validation is disabled
 
-`<Form>` renders with `noValidate`, which disables the browser's built-in constraint validation API entirely. This means the following HTML attributes provide **UX affordances only** — they do not validate:
+`<Form>` renders with `noValidate`, which disables the browser's built-in constraint validation API entirely. This means the following HTML attributes provide **UX affordances only**. They do not validate:
 
 | Attribute | What it still does | What it does NOT do |
 |---|---|---|
@@ -918,7 +918,7 @@ In practice most users trigger a focus event before or after a password manager 
 | `required` | Autofill hint, accessibility semantics | Block empty submission |
 | `pattern`, `min`, `max`, `minLength`, `maxLength` | None | Enforce any constraint |
 
-All format and presence validation must be declared explicitly in `errorsConfig`. `noValidate` is set intentionally — without it, the browser's validation UI would conflict with sform's own error display system.
+All format and presence validation must be declared explicitly in `errorsConfig`. `noValidate` is set intentionally. Without it, the browser's validation UI would conflict with sform's own error display system.
 
 ### Password fields and keystroke timing
 
@@ -926,13 +926,13 @@ All format and presence validation must be declared explicitly in `errorsConfig`
 
 The trade-off: a bot that types a password at machine speed will not be caught by the timing check on that field. The honeypot, interaction completion, and option encryption checks still apply to all other fields. Password field security should rely on server-side rate limiting and account lockout rather than client-side timing heuristics.
 
-Do not use `<TextInput type="password">` — it includes keystroke timing and will block password manager users.
+Do not use `<TextInput type="password">`. It includes keystroke timing and will block password manager users.
 
 ### AddressInput sub-fields
 
 `AddressInput` sub-fields (`${id}-street`, `${id}-city`, etc.) are covered by the interaction completion check and autofill detection via a shared fieldset-level `useInteractionCheck`. When the user tabs or clicks out of the address group entirely, all six sub-field IDs are reported as having a completed interaction. Autofill is detected per sub-field via `animationstart` and all sub-fields are immediately marked as trusted.
 
-`useEntryDuration` (keystroke timing) is not applied to address sub-fields — they are plain text inputs where machine-speed fill via autofill is expected and legitimate. Apply server-side validation to address data for any constraints beyond presence.
+`useEntryDuration` (keystroke timing) is not applied to address sub-fields. They are plain text inputs where machine-speed fill via autofill is expected and legitimate. Apply server-side validation to address data for any constraints beyond presence.
 
 ### Test environments
 

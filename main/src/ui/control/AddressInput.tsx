@@ -23,7 +23,7 @@ interface AddressInputProps extends React.FieldsetHTMLAttributes<HTMLFieldSetEle
 export function AddressInput({ id, legend = 'Address', className, required, errors = {}, ...rest }: AddressInputProps) {
   const { onFocus: externalOnFocus, onBlur: externalOnBlur, ...fieldsetRest } = rest
 
-  // Single shared interaction check for the whole fieldset — focus/blur/change bubble
+  // Single shared interaction check for the whole fieldset. Focus/blur/change bubble
   // up from child inputs. On fieldset exit, each sub-field ID is reported individually
   // so useSecureSubmit can look them up by their errorsConfig keys.
   const interaction = useInteractionCheck<HTMLFieldSetElement>()
@@ -49,7 +49,7 @@ export function AddressInput({ id, legend = 'Address', className, required, erro
 
   const handleBlur: React.FocusEventHandler<HTMLFieldSetElement> = (e) => {
     interaction.handlers.onBlur(e)
-    // Skip when focus moves between sub-fields — only report on group exit.
+    // Skip when focus moves between sub-fields. Only report on group exit.
     if (e.currentTarget.contains(e.relatedTarget as Node)) return
     const state = interaction.getInteractionState()
     for (const subFieldId of subFieldIds) {
@@ -69,7 +69,7 @@ export function AddressInput({ id, legend = 'Address', className, required, erro
 
   const handleAnimationStart = (field: UseFormFieldResult, e: React.AnimationEvent<HTMLInputElement>) => {
     if (e.animationName !== AUTOFILL_ANIMATION_NAME) return
-    // Browser autofill fills all address sub-fields atomically — report all as trusted.
+    // Browser autofill fills all address sub-fields atomically. Report all as trusted.
     interaction.handlers.onChange(e as unknown as React.ChangeEvent<HTMLFieldSetElement>)
     field.setFormValue(e.currentTarget.value)
     for (const subFieldId of subFieldIds) {
@@ -77,7 +77,7 @@ export function AddressInput({ id, legend = 'Address', className, required, erro
     }
   }
 
-  // `required` is not a valid <fieldset> attribute — applied to each required sub-input individually
+  // `required` is not a valid <fieldset> attribute. Applied to each required sub-input individually
   return (
     <fieldset
       id={id}

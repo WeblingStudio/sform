@@ -9,7 +9,7 @@ interface ErrorRefLinkProps {
   // Human-readable error description shown as link text (from ValidationEntry.label).
   label: string
   className?: string
-  // Called before scrolling — override for external routers (e.g. React Router).
+  // Called before scrolling. Override for external routers (e.g. React Router).
   // When omitted, navigation is handled automatically via FormProgressContext
   // if the field was registered by usePageFieldRegistration.
   onNavigate?: () => void | Promise<void>

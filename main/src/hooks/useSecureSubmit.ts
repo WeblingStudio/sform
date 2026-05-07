@@ -6,7 +6,7 @@ interface SecureSubmitOptions {
   errorsConfig: FormErrorsConfig
   csrfToken?: string
   // When provided, fields whose submitted value matches the committed baseline are
-  // excluded from the interaction check — they were pre-loaded, not bot-filled.
+  // excluded from the interaction check. They were pre-loaded, not bot-filled.
   getBaselineValues?: () => FormValues
 }
 
@@ -52,7 +52,7 @@ export function useSecureSubmit({ errorsConfig, csrfToken, getBaselineValues }: 
       const hasValue = value !== undefined && value !== '' && value !== null
       if (!hasValue) continue
 
-      // Pre-loaded value the user never touched — not a bot signal
+      // Pre-loaded value the user never touched. Not a bot signal
       if (value === committedValues[fieldId]) continue
 
       const entry = userActionsCtx.getFieldEntry(fieldId)

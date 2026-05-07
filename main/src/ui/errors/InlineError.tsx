@@ -11,7 +11,7 @@ interface InlineErrorProps {
 }
 
 // Replaces the <span id="${id}-error" className="sform-error-slot" ... /> stub
-// rendered by input components. Must always be present in the DOM — aria-live
+// rendered by input components. Must always be present in the DOM. Aria-live
 // only announces changes to existing regions, not newly mounted ones.
 export function InlineError({ fieldId, error, className }: InlineErrorProps) {
   const errorId = `${fieldId}-error`

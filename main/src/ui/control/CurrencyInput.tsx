@@ -148,7 +148,7 @@ export function CurrencyInput({
         {required && <span aria-hidden="true"> *</span>}
       </label>
       <div className="sform-currency-wrapper">
-        {/* Decorative symbol — context carried by aria-label on the input */}
+        {/* Decorative symbol. Context carried by aria-label on the input */}
         <span className="sform-currency-symbol" aria-hidden="true">
           {currencySymbol}
         </span>

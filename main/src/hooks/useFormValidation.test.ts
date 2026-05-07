@@ -41,7 +41,7 @@ describe('useFormValidation', () => {
   it('validate stops at the first failing rule (first-error-wins)', () => {
     const { result } = renderHook(() => useFormValidation(makeConfig()))
     act(() => {
-      // email is empty — first rule fires; second rule never runs
+      // email is empty. First rule fires; second rule never runs
       const error = result.current.validate('email', '')
       expect(error?.message).toBe('Required')
     })
@@ -173,7 +173,7 @@ describe('useFormValidation', () => {
       }
       const { result } = renderHook(() => useFormValidation(staticConfig))
       act(() => {
-        // Dynamic registers a simple required rule — static min-length rule should win
+        // Dynamic registers a simple required rule. Static min-length rule should win
         result.current.registerDynamicField('name', [{ label: 'Name', validate: (v) => (v ? null : 'Required') }])
       })
       act(() => {

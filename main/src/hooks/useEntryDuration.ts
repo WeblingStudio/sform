@@ -28,7 +28,7 @@ export function useEntryDuration(): EntryDurationResult {
   const [changeCount, setChangeCount] = useState(0)
   const [minKeystrokeInterval, setMinKeystrokeInterval] = useState<number | null>(null)
 
-  // Handlers close only over refs (stable) and state setters (stable) — empty dep arrays are correct.
+  // Handlers close only over refs (stable) and state setters (stable). Empty dep arrays are correct.
   const onFocus = useCallback<React.FocusEventHandler<HTMLInputElement>>(() => {
     lastChangeAt.current = null
     changeCountRef.current = 0

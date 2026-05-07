@@ -7,7 +7,7 @@ export type InlineMode = 'blur' | 'submit' | 'page'
 export interface FormErrorsContextValue extends FormValidationResult {
   inlineMode: InlineMode
   hasSubmitted: boolean
-  // Current field values — used to pass formValues to cross-field validation rules on blur.
+  // Current field values. Used to pass formValues to cross-field validation rules on blur.
   formValues: FormValues
   // Updates a single field value in the form state. Called automatically by input
   // components on onChange when inside a <Form formState={...}>.
@@ -25,7 +25,7 @@ export function FormErrorsProvider({ value, children }: FormErrorsProviderProps)
   return <FormErrorsContext.Provider value={value}>{children}</FormErrorsContext.Provider>
 }
 
-// Returns null when used outside a <Form> — input components degrade gracefully.
+// Returns null when used outside a <Form>. Input components degrade gracefully.
 export function useFormErrorsContext(): FormErrorsContextValue | null {
   return useContext(FormErrorsContext)
 }

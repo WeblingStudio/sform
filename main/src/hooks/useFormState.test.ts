@@ -48,7 +48,7 @@ describe('useFormState', () => {
     initial = { name: 'CHANGED' }
     rerender()
     act(() => result.current.reset())
-    // Still resets to '' — the ref captured at mount
+    // Still resets to ''. The ref captured at mount
     expect(result.current.values.name).toBe('')
   })
 
@@ -137,7 +137,7 @@ describe('useFormState', () => {
       const { result } = renderHook(() => useFormState<{ name: string }>({ name: '' }))
       act(() => result.current.setValue('name', 'Alice'))
       expect(result.current.isDirty).toBe(true)
-      // commit with the same object reference React currently holds — triggers the bail-out path
+      // commit with the same object reference React currently holds. Triggers the bail-out path
       act(() => result.current.commit(result.current.values as { name: string }))
       expect(result.current.isDirty).toBe(false)
     })
@@ -151,7 +151,7 @@ describe('useFormState', () => {
       expect(result.current.isDirty).toBe(true)
     })
 
-    it('completely replaces form state — keys not in newBaseline are removed', () => {
+    it('completely replaces form state. Keys not in newBaseline are removed', () => {
       const { result } = renderHook(() => useFormState<{ name: string, age?: string }>({ name: 'Alice', age: '30' }))
       act(() => result.current.commit({ name: 'Bob' }))
       expect(result.current.values.name).toBe('Bob')
@@ -233,7 +233,7 @@ describe('useFormState', () => {
       expect(result.current.getBaselineValues()).toEqual({ name: 'Bob', email: 'bob@example.com' })
     })
 
-    it('is not affected by setValue — editing does not change the baseline', () => {
+    it('is not affected by setValue. Editing does not change the baseline', () => {
       const { result } = renderHook(() => useFormState<{ name: string; email?: string }>({ name: 'Alice' }))
       act(() => result.current.setValue('name', 'Edited'))
       expect(result.current.getBaselineValues()).toEqual({ name: 'Alice' })

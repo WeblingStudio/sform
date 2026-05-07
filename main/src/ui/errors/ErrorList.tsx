@@ -7,13 +7,13 @@ export interface FieldErrorEntry {
   fieldId: string
   // Human-readable error description (from ValidationEntry.label) shown as the link text.
   label: string
-  // Called before scrolling — override for external routers (e.g. React Router).
+  // Called before scrolling. Override for external routers (e.g. React Router).
   // When omitted, navigation is handled automatically via FormProgressContext.
   onNavigate?: () => void | Promise<void>
 }
 
 interface ErrorListProps {
-  // Explicit error list — use when onNavigate callbacks are needed (e.g. multi-page forms).
+  // Explicit error list. Use when onNavigate callbacks are needed (e.g. multi-page forms).
   // When omitted, errors self-populate from context:
   //   hasSubmitted → all errors; hasAttemptedPageNavigation → current page errors only.
   errors?: FieldErrorEntry[]

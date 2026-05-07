@@ -1,22 +1,502 @@
+/* ─── Custom properties ──────────────────────────────────────────────────── */
+
 :root {
-  --sform-color-error: #d32f2f;
+  --sform-color-primary:       #6366f1;
+  --sform-color-primary-hover: #4f46e5;
+  --sform-color-error:         #dc2626;
+  --sform-color-error-dark:    #991b1b;
+  --sform-color-success:       #059669;
+  --sform-color-label:         #374151;
+  --sform-color-muted:         #6b7280;
+  --sform-color-input-border:  #d1d5db;
+  --sform-color-input-bg:      #ffffff;
+  --sform-color-input-text:    #111827;
+  --sform-radius:              0.375rem;
 }
 
-/* Locked button state (spam gate engaged)
- * Uses aria-disabled rather than the disabled attribute so click events still
- * fire and repeat clicks can be counted for telemetry. Visual appearance
- * mirrors a disabled button without blocking pointer events at the OS level.
- */
+/* ─── Form root ──────────────────────────────────────────────────────────── */
+
+.sform {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* ─── Field wrappers ─────────────────────────────────────────────────────── */
+
+.sform-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.sform-field--radio,
+.sform-field--checkbox-group,
+.sform-field--address {
+  border: 1px solid #e5e7eb;
+  border-radius: var(--sform-radius);
+  padding: 0.75rem 1rem;
+}
+
+.sform-field--checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+}
+
+/* ─── Labels and legends ─────────────────────────────────────────────────── */
+
+.sform-field > label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--sform-color-label);
+}
+
+.sform-field--radio > legend,
+.sform-field--checkbox-group > legend,
+.sform-field--address > legend {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--sform-color-label);
+  padding: 0 0.25rem;
+}
+
+.sform-field--checkbox > label {
+  font-size: 0.875rem;
+  color: var(--sform-color-label);
+  cursor: pointer;
+}
+
+/* ─── Inputs and select ──────────────────────────────────────────────────── */
+
+.sform-input,
+.sform-select {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--sform-color-input-border);
+  border-radius: var(--sform-radius);
+  font-size: 0.875rem;
+  background: var(--sform-color-input-bg);
+  color: var(--sform-color-input-text);
+  transition: border-color 0.15s;
+}
+
+.sform-input:focus,
+.sform-select:focus {
+  outline: none;
+  border-color: var(--sform-color-primary);
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+}
+
+/* ─── Currency ───────────────────────────────────────────────────────────── */
+
+.sform-currency-wrapper {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--sform-color-input-border);
+  border-radius: var(--sform-radius);
+  overflow: hidden;
+  background: var(--sform-color-input-bg);
+}
+
+.sform-currency-symbol {
+  padding: 0.5rem 0.75rem;
+  background: #f3f4f6;
+  color: var(--sform-color-muted);
+  font-size: 0.875rem;
+  border-right: 1px solid var(--sform-color-input-border);
+  user-select: none;
+}
+
+.sform-currency-wrapper .sform-input {
+  flex: 1;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.sform-currency-wrapper .sform-input:focus {
+  box-shadow: none;
+}
+
+/* When the currency input has an error, propagate the border to the wrapper */
+.sform-currency-wrapper:has(.sform-input--error) {
+  border-color: var(--sform-color-error);
+}
+
+/* ─── Address ────────────────────────────────────────────────────────────── */
+
+.sform-address-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
+}
+
+.sform-address-row > label {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--sform-color-label);
+}
+
+/* ─── Radio and checkbox options ─────────────────────────────────────────── */
+
+.sform-radio-option,
+.sform-checkbox-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+  font-size: 0.875rem;
+  color: var(--sform-color-label);
+  cursor: pointer;
+}
+
+.sform-radio-option input,
+.sform-checkbox-option input {
+  width: 1rem;
+  height: 1rem;
+  cursor: pointer;
+}
+
+.sform-field--checkbox input[type="checkbox"] {
+  margin-top: 0.125rem;
+  width: 1rem;
+  height: 1rem;
+  cursor: pointer;
+}
+
+/* ─── Error states ───────────────────────────────────────────────────────── */
+
+.sform-input--error,
+.sform-select--error {
+  border-color: var(--sform-color-error);
+}
+
+.sform-fieldset--error,
+.sform-field--error {
+  border-color: var(--sform-color-error);
+}
+
+/* ─── Inline error slot ──────────────────────────────────────────────────── */
+
+.sform-error-slot {
+  min-height: 1.25rem;
+  font-size: 0.75rem;
+  color: transparent;
+}
+
+.sform-error-slot--active {
+  color: var(--sform-color-error);
+}
+
+/* ─── Error list ─────────────────────────────────────────────────────────── */
+
+.sform-error-list {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: var(--sform-radius);
+  padding: 0.75rem 1rem;
+}
+
+.sform-error-list-heading {
+  font-weight: 600;
+  color: var(--sform-color-error-dark);
+  font-size: 0.875rem;
+  margin-bottom: 0.5rem;
+}
+
+.sform-error-list-items {
+  list-style: disc;
+  padding-left: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.sform-error-link {
+  color: var(--sform-color-error);
+  font-size: 0.875rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.sform-error-link:hover {
+  color: var(--sform-color-error-dark);
+}
+
+/* ─── Error highlight (ErrorRefLink scroll-to animation) ─────────────────── */
+
+@keyframes sform-highlight-error-pulse {
+  0%, 50% { background-color: rgba(220, 38, 38, 0.1); }
+  100%     { background-color: transparent; }
+}
+
+.sform-highlight-error {
+  border-color: var(--sform-color-error);
+  box-shadow: 0 0 3px -1px var(--sform-color-error);
+  background-color: rgba(220, 38, 38, 0.1);
+  animation: sform-highlight-error-pulse 0.3s ease-out 0.2s 4;
+}
+
+/* ─── Buttons ────────────────────────────────────────────────────────────── */
+
+.sform-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1.25rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  border-radius: var(--sform-radius);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, opacity 0.15s;
+}
+
+.sform-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.sform-btn--primary {
+  background: var(--sform-color-primary);
+  color: #fff;
+  border-color: var(--sform-color-primary);
+}
+
+.sform-btn--primary:hover:not(:disabled) {
+  background: var(--sform-color-primary-hover);
+  border-color: var(--sform-color-primary-hover);
+}
+
+.sform-btn--secondary {
+  background: #fff;
+  color: var(--sform-color-label);
+  border-color: var(--sform-color-input-border);
+}
+
+.sform-btn--secondary:hover:not(:disabled) {
+  background: #f9fafb;
+}
+
+.sform-btn--ghost {
+  background: transparent;
+  color: var(--sform-color-primary);
+  border-color: transparent;
+}
+
+.sform-btn--ghost:hover:not(:disabled) {
+  background: #eef2ff;
+}
+
+/* Spam gate: aria-disabled keeps the element interactive for click counting */
 .sform-btn--locked {
   opacity: 0.6;
   cursor: not-allowed;
   pointer-events: auto;
 }
 
-/* Password input
- * The wrapper uses flex so the toggle button sits flush against the right edge of
- * the input. Consumers style .sform-password-toggle-icon and its --visible modifier
- * to render show/hide icons (e.g. eye SVG via background-image or content).
+/* ─── Button spinner ─────────────────────────────────────────────────────── */
+
+.sform-btn-spinner {
+  display: inline-block;
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: sform-spin 0.7s linear infinite;
+}
+
+@keyframes sform-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ─── Progress bar ───────────────────────────────────────────────────────── */
+
+.sform-progress-bar {
+  width: 100%;
+  height: 0.5rem;
+  background: #e5e7eb;
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.sform-progress-bar-fill {
+  height: 100%;
+  background: var(--sform-color-primary);
+  border-radius: 9999px;
+  transition: width 0.3s;
+}
+
+/* ─── Progress state (step indicator) ───────────────────────────────────── */
+
+.sform-progress-state {
+  margin-bottom: 1rem;
+}
+
+.sform-progress-state-list {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  flex-wrap: wrap;
+}
+
+.sform-progress-state-item {
+  flex: 1;
+}
+
+.sform-progress-state-connector {
+  flex: 1;
+  height: 2px;
+  background: #e5e7eb;
+  min-width: 1rem;
+}
+
+.sform-progress-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.8125rem;
+  color: #9ca3af;
+}
+
+.sform-progress-node-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: #e5e7eb;
+  color: #6b7280;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  border: 2px solid #e5e7eb;
+  cursor: default;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.sform-progress-node-label {
+  font-size: 0.75rem;
+  color: #9ca3af;
+  text-align: center;
+  transition: color 0.15s;
+}
+
+.sform-progress-node--active .sform-progress-node-indicator {
+  background: var(--sform-color-primary);
+  border-color: var(--sform-color-primary);
+  color: #fff;
+}
+
+.sform-progress-node--active .sform-progress-node-label {
+  color: var(--sform-color-primary);
+  font-weight: 600;
+}
+
+.sform-progress-node--visited .sform-progress-node-indicator {
+  background: var(--sform-color-success);
+  border-color: var(--sform-color-success);
+  color: #fff;
+}
+
+.sform-progress-node--visited .sform-progress-node-label {
+  color: var(--sform-color-success);
+}
+
+.sform-progress-node--reachable .sform-progress-node-indicator {
+  cursor: pointer;
+}
+
+.sform-progress-node--reachable .sform-progress-node-indicator:hover {
+  border-color: var(--sform-color-primary);
+  color: var(--sform-color-primary);
+}
+
+/* ─── Layout: section ────────────────────────────────────────────────────── */
+
+.sform-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.sform-section-heading {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #111827;
+  margin-bottom: 0.25rem;
+}
+
+.sform-section-description {
+  font-size: 0.875rem;
+  color: var(--sform-color-muted);
+  margin-top: -0.5rem;
+}
+
+/* ─── Layout: columns ────────────────────────────────────────────────────── */
+
+.sform-columns {
+  display: grid;
+  gap: 1rem;
+}
+
+.sform-columns--2 { grid-template-columns: repeat(2, 1fr); }
+.sform-columns--3 { grid-template-columns: repeat(3, 1fr); }
+.sform-columns--4 { grid-template-columns: repeat(4, 1fr); }
+
+@media (max-width: 640px) {
+  .sform-columns--2,
+  .sform-columns--3,
+  .sform-columns--4 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ─── Layout: page list ──────────────────────────────────────────────────── */
+
+.sform-page-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+/* ─── Utilities ──────────────────────────────────────────────────────────── */
+
+/* Screen-reader only. Never use display:none — that hides from assistive technology */
+.sform-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.sform-optional {
+  color: #9ca3af;
+  font-weight: 400;
+  font-size: 0.8125rem;
+  margin-left: 0.25rem;
+}
+
+/* ─── Password input ─────────────────────────────────────────────────────── */
+
+/*
+ * The wrapper uses flex so the toggle button sits flush against the right edge.
+ * Consumers style .sform-password-toggle-icon and its --visible modifier to
+ * render show/hide icons (e.g. eye SVG via background-image or content).
  */
 .sform-password-wrapper {
   display: flex;
@@ -36,7 +516,9 @@
   padding: 0 0.5rem;
 }
 
-/* Autofill detection
+/* ─── Autofill detection ─────────────────────────────────────────────────── */
+
+/*
  * Triggers an animationstart event on .sform-input and .sform-select elements
  * when the browser applies native autofill. Input components listen for this
  * animation name to mark autofilled fields as having a completed interaction.
@@ -49,30 +531,4 @@
 .sform-select:autofill {
   animation-name: sform-autofill-start;
   animation-duration: 1ms;
-}
-
-@keyframes sform-highlight-error-pulse {
-  0%, 50% {
-    background-color: rgba(211, 47, 47, 0.1);
-  }
-  100% {
-    background-color: transparent;
-  }
-}
-
-.sform-highlight-error {
-  border-color: var(--sform-color-error);
-  box-shadow: 0 0 3px -1px var(--sform-color-error);
-  background-color: rgba(211, 47, 47, 0.1);
-  animation: sform-highlight-error-pulse .3s ease-out 0.2s 4;
-}
-
-.sform-input--error,
-.sform-select--error {
-  border-color: var(--sform-color-error);
-}
-
-.sform-fieldset--error,
-.sform-field--error {
-  border-color: var(--sform-color-error);
 }

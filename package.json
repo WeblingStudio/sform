@@ -4,8 +4,39 @@
   "packageManager": "pnpm@10.26.2",
   "scripts": {
     "build": "pnpm --filter @webling/sform build",
+    "build-test": "pnpm --filter sforms-test build",
     "test": "pnpm --filter @webling/sform test",
 	  "typecheck": "pnpm --filter @webling/sform typecheck",
-    "dev": "pnpm --filter sforms-test dev"
+    "dev": "pnpm --filter sforms-test dev",
+    "build-dev": "pnpm --filter @webling/sform build && pnpm --filter sforms-test dev"
+  },
+  "workspaces": [
+    "main",
+    "sforms-test"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/",
+    "tag": "latest",
+    "directory": "workspace:main/dist",
+    "files": [
+      "workspace:main/dist",
+      "workspace:main/README.md"
+    ],
+    "main": "dist/index.cjs",
+    "module": "dist/index.mjs",
+    "types": "dist/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "dist/index.d.ts",
+        "import": "dist/index.mjs",
+        "require": "dist/index.cjs"
+      },
+      "./styles": {
+        "types": "dist/sform.css.d.ts",
+        "style": "dist/sform.css",
+        "default": "dist/sform.css"
+      }
+    }
   }
 }

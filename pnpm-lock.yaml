@@ -6,7 +6,8 @@ settings:
 
 importers:
 
-  .: {}
+  .:
+    publishDirectory: workspace:main/dist
 
   main:
     dependencies:

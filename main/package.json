@@ -1,7 +1,7 @@
 {
   "name": "@webling/sform",
   "version": "1.0.0",
-  "description": "",
+  "description": "A React component library for securing web forms against bots, scrapers, spammers, and programmatic submissions.",
   "type": "module",
   "main": "dist/index.cjs",
   "module": "dist/index.mjs",
@@ -14,9 +14,11 @@
     },
     "./styles": {
       "types": "./dist/sform.css.d.ts",
+      "style": "./dist/sform.css",
       "default": "./dist/sform.css"
     }
   },
+  "sideEffects": ["dist/sform.css"],
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
@@ -26,11 +28,27 @@
     "prepublishOnly": "pnpm build"
   },
   "files": [
-    "dist"
+    "dist",
+    "LICENSE"
   ],
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "keywords": ["react", "form", "forms", "accessible", "a11y", "validation", "security", "secure", "typescript"],
+  "author": "Vincent E Martinez <vince@weblingstudio.com>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/YOUR_ORG/YOUR_REPO.git",
+    "directory": "main"
+  },
+  "homepage": "https://github.com/YOUR_ORG/YOUR_REPO#readme",
+  "bugs": {
+    "url": "https://github.com/YOUR_ORG/YOUR_REPO/issues"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "packageManager": "pnpm@10.26.2",
   "peerDependencies": {
     "react": "^19.2.5",
